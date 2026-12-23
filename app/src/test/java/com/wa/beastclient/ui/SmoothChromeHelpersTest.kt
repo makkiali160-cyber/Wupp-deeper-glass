@@ -56,10 +56,14 @@ class SmoothChromeHelpersTest {
 
     @Test
     fun navPillIsMoreSolidThanBeforeAndNearlyOpaqueWithoutBlur() {
-        assertTrue(resolveNavPillSurfaceAlpha(isDark = true, liveBlur = true) >= 0.7f)
-        assertTrue(resolveNavPillSurfaceAlpha(isDark = false, liveBlur = true) >= 0.8f)
-        assertTrue(resolveNavPillSurfaceAlpha(isDark = true, liveBlur = false) >= 0.95f)
-        assertTrue(resolveNavPillSurfaceAlpha(isDark = false, liveBlur = false) >= 0.95f)
+        assertEquals(26f, com.wa.beastclient.ui.components.NAV_PILL_BLUR_DP, 0.001f)
+        assertEquals(0.42f, com.wa.beastclient.ui.components.NAV_SCRIM_MID_ALPHA, 0.001f)
+        assertEquals(0.78f, com.wa.beastclient.ui.components.NAV_SCRIM_LOW_ALPHA, 0.001f)
+        assertEquals(0.90f, com.wa.beastclient.ui.components.NAV_SCRIM_EDGE_ALPHA, 0.001f)
+        assertEquals(0.74f, resolveNavPillSurfaceAlpha(isDark = true, liveBlur = true), 0.001f)
+        assertEquals(0.82f, resolveNavPillSurfaceAlpha(isDark = false, liveBlur = true), 0.001f)
+        assertEquals(0.95f, resolveNavPillSurfaceAlpha(isDark = true, liveBlur = false), 0.001f)
+        assertEquals(0.97f, resolveNavPillSurfaceAlpha(isDark = false, liveBlur = false), 0.001f)
     }
 
     // --- Unread badge and chip ---

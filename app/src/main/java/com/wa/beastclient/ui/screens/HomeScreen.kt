@@ -348,6 +348,8 @@ import com.wa.beastclient.ui.components.ReactionEmojiCustomizerDialog
 import com.wa.beastclient.ui.components.StickerStudioDialog
 import com.wa.beastclient.ui.components.ThemeSelectorGrid
 import com.wa.beastclient.ui.components.WallpaperPickerDialog
+import com.wa.beastclient.ui.components.LocalWuppSettingsBackdropState
+import com.wa.beastclient.ui.components.WuppGlassCard
 import com.wa.beastclient.ui.components.WuppGlassNavBar
 import com.wa.beastclient.ui.components.horizontalScrollEdgeFade
 import com.wa.beastclient.ui.components.WuppGlassTopBar
@@ -361,11 +363,14 @@ import com.wa.beastclient.ui.components.rememberWuppBackdropState
 import com.wa.beastclient.ui.components.wuppBackdropSource
 import com.wa.beastclient.ui.theme.LocalWaColors
 import com.wa.beastclient.ui.theme.LocalWaMonoFamily
+import com.wa.beastclient.ui.theme.LocalWuppClassicUi
+import com.wa.beastclient.ui.theme.LocalWuppDynamicColors
 import com.wa.beastclient.ui.theme.LocalWuppShowSeconds
 import com.wa.beastclient.ui.theme.LocalWuppUse24Hour
 import com.wa.beastclient.ui.theme.LocaleHelper
 import com.wa.beastclient.ui.theme.WuppFixedColors
 import com.wa.beastclient.ui.theme.contrastingContentColor
+import com.wa.beastclient.ui.theme.resolveEffectiveHomeAccent
 import com.wa.beastclient.ui.theme.WuppClockFormat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -976,7 +981,11 @@ fun HomeScreen(
     val isReducedMotion = remember(homeAppearance.reducedMotion, context) {
         HomeAppearanceManager.isReducedMotionEffective(context, homeAppearance)
     }
-    val homeAccent = homeAppearance.accentStyle.resolve(colors.isDark)
+    val homeAccent = resolveEffectiveHomeAccent(
+        colors = colors,
+        dynamicColors = LocalWuppDynamicColors.current,
+        accentStyle = homeAppearance.accentStyle
+    )
     val effectiveAppSurface = when (homeAppearance.surfaceTone) {
         HomeSurfaceTone.OLED_PURE -> if (colors.isDark) Color(0xFF000000) else colors.appSurface
         HomeSurfaceTone.ELEVATED_CARDS -> if (colors.isDark) Color(0xFF101318) else Color(0xFFF6F7FA)
@@ -999,6 +1008,10 @@ fun HomeScreen(
     var showHomeAppearanceSheet by remember { mutableStateOf(false) }
     // With a Home wallpaper the picture runs under the top bar too, so the bar goes see-through (#461).
     val homeWallpaperOn = stealth.homeWallpaperUri.startsWith("file:")
+    // Dedicated backdrop recorded strictly behind pager content (wallpaper/gradient only) so Settings
+    // WuppGlassCards can blur the background live without ever self-sampling their own layer.
+    val settingsBgBackdrop = rememberWuppBackdropState()
+    val useSettingsLiveBackdrop = !stealth.classicFlatLook && (homeWallpaperOn || useSurfaceGradient)
 
     val wuppAccounts by com.wa.beastclient.domain.accounts.AccountManager.accounts.collectAsStateWithLifecycle()
     val activeWuppAccountId by com.wa.beastclient.domain.accounts.AccountManager.activeAccountId.collectAsStateWithLifecycle()
@@ -1009,6 +1022,7 @@ fun HomeScreen(
     }
     CompositionLocalProvider(
         LocalHomeWallpaperOn provides homeWallpaperOn,
+        LocalWuppSettingsBackdropState provides (if (useSettingsLiveBackdrop) settingsBgBackdrop else null),
         LocalUnsavedGroupSenders provides unsavedGroupSenders,
         LocalUnsavedPrivateChats provides unsavedPrivateChats,
         LocalSelfChatIdentity provides selfChatIdentity,
@@ -1297,7 +1311,17 @@ fun HomeScreen(
                     )
                 }
                 else -> {
-                val iosCircleBg = if (colors.isDark) colors.pillInactiveBg else Color(0xFFEBEBF0)
+                val isClassicTop = stealth.classicFlatLook
+                val iosCircleBg = when {
+                    isClassicTop -> if (colors.isDark) colors.pillInactiveBg else Color(0xFFEBEBF0)
+                    colors.isDark -> Color(0xFF14181F).copy(alpha = 0.72f)
+                    else -> Color(0xFFF6F8FB).copy(alpha = 0.82f)
+                }
+                val iosCircleRim = if (isClassicTop) Modifier else Modifier.border(
+                    width = 0.65.dp,
+                    color = if (colors.isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.65f),
+                    shape = CircleShape
+                )
                 val showTopBarNewChat = homeAppearance.newChatButtonStyle == HomeNewChatStyle.TOP_BAR_ONLY ||
                     homeAppearance.newChatButtonStyle == HomeNewChatStyle.BOTH
                 Column(
@@ -1325,6 +1349,7 @@ fun HomeScreen(
                                         .size(34.dp)
                                         .clip(CircleShape)
                                         .background(iosCircleBg)
+                                        .then(iosCircleRim)
                                         .clickable { overflowExpanded = true },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -1428,6 +1453,7 @@ fun HomeScreen(
                                                 .size(34.dp)
                                                 .clip(CircleShape)
                                                 .background(iosCircleBg)
+                                                .then(iosCircleRim)
                                                 .clickable(onClick = openMetaAi),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -1445,6 +1471,7 @@ fun HomeScreen(
                                                 .size(34.dp)
                                                 .clip(CircleShape)
                                                 .background(iosCircleBg)
+                                                .then(iosCircleRim)
                                                 .clickable(onClick = openCameraToChat),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -1484,6 +1511,7 @@ fun HomeScreen(
                                             .size(34.dp)
                                             .clip(CircleShape)
                                             .background(iosCircleBg)
+                                            .then(iosCircleRim)
                                             .clickable { showQuickContactPicker = true },
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -1501,6 +1529,7 @@ fun HomeScreen(
                                             .size(34.dp)
                                             .clip(CircleShape)
                                             .background(iosCircleBg)
+                                            .then(iosCircleRim)
                                             .clickable { showAccountSwitcherSheet = true },
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -1516,6 +1545,7 @@ fun HomeScreen(
                                             .size(34.dp)
                                             .clip(CircleShape)
                                             .background(iosCircleBg)
+                                            .then(iosCircleRim)
                                             .clickable { editProfileRequestNonce++ },
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -1876,14 +1906,22 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(if (!stealth.classicFlatLook) Modifier.wuppBackdropSource(backdropState) else Modifier)
-                    .then(
-                        if (useSurfaceGradient) Modifier.background(surfaceGradientBrush)
-                        else Modifier.background(effectiveAppSurface)
-                    )
             ) {
-                // Optional picture behind the lists, darkened and blurred to taste (#388).
-                if (homeWallpaperOn) {
-                    HomeWallpaperLayer(stealth.homeWallpaperUri, stealth.homeWallpaperDim, stealth.homeWallpaperBlur)
+                // Separate backdrop layer holding ONLY the background/wallpaper so Settings
+                // WuppGlassCards can blur it live without ever sampling themselves.
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .then(if (useSettingsLiveBackdrop) Modifier.wuppBackdropSource(settingsBgBackdrop) else Modifier)
+                        .then(
+                            if (useSurfaceGradient) Modifier.background(surfaceGradientBrush)
+                            else Modifier.background(effectiveAppSurface)
+                        )
+                ) {
+                    // Optional picture behind the lists, darkened and blurred to taste (#388).
+                    if (homeWallpaperOn) {
+                        HomeWallpaperLayer(stealth.homeWallpaperUri, stealth.homeWallpaperDim, stealth.homeWallpaperBlur)
+                    }
                 }
                 val tabOrder = activeTabOrder
                 val pagerState = homePagerState
@@ -3139,10 +3177,27 @@ internal fun IosInlineSearchBar(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalWaColors.current
-    // Dark uses WhatsApp's search-bar grey; other dark themes keep their own panel color.
-    val solidFill = if (colors.isDark) colors.pillInactiveBg else Color(0xFFEBEBF0)
-    // Let the Home wallpaper show through instead of a solid block (#461).
-    val fill = if (LocalHomeWallpaperOn.current) solidFill.copy(alpha = HOME_WALLPAPER_SURFACE_ALPHA) else solidFill
+    val isClassicUi = LocalWuppClassicUi.current
+    val wallpaperOn = LocalHomeWallpaperOn.current
+    val fill = when {
+        isClassicUi -> {
+            val solidFill = if (colors.isDark) colors.pillInactiveBg else Color(0xFFEBEBF0)
+            if (wallpaperOn) solidFill.copy(alpha = HOME_WALLPAPER_SURFACE_ALPHA) else solidFill
+        }
+        colors.isDark -> Color(0xFF12151A).copy(alpha = if (wallpaperOn) 0.56f else 0.76f)
+        else -> Color(0xFFF6F8FB).copy(alpha = if (wallpaperOn) 0.68f else 0.86f)
+    }
+    val rimModifier = if (isClassicUi) Modifier else Modifier.border(
+        width = 0.65.dp,
+        brush = Brush.verticalGradient(
+            if (colors.isDark) {
+                listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.06f))
+            } else {
+                listOf(Color.White.copy(alpha = 0.80f), Color.Black.copy(alpha = 0.06f))
+            }
+        ),
+        shape = CircleShape
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -3151,6 +3206,7 @@ internal fun IosInlineSearchBar(
             .height(48.dp)
             .clip(CircleShape)
             .background(fill)
+            .then(rimModifier)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -3994,14 +4050,25 @@ private fun ChatsTabContent(
                                     }
                                 }
                             }
-                            val chipAccent = homeAppearance.accentStyle.resolve(colors.isDark)
-                            // The default green uses WhatsApp's chip: a solid dark-green (light: pale-green)
-                            // fill with a pale (dark) green label and no outline. Other accents keep the tint.
-                            val whatsAppChips = homeAppearance.accentStyle == HomeAccentStyle.EMERALD
+                            val dynamicColors = LocalWuppDynamicColors.current
+                            val isClassicChips = LocalWuppClassicUi.current
+                            val chipAccent = resolveEffectiveHomeAccent(colors, dynamicColors, homeAppearance.accentStyle)
+                            // Default green and Material You Dynamic Colors use the themed container chip
+                            // (pillActiveBg / pillActiveText). Explicit non-default Home accents keep the tint.
+                            val whatsAppChips = dynamicColors || homeAppearance.accentStyle == HomeAccentStyle.EMERALD
                             val activeChipBg = if (whatsAppChips) colors.pillActiveBg else chipAccent.copy(alpha = 0.18f)
                             val activeChipText = if (whatsAppChips) colors.pillActiveText else chipAccent
                             val activeChipBorder = if (whatsAppChips) colors.pillActiveBg else chipAccent.copy(alpha = 0.55f)
-                            val idleChipBorder = if (colors.isDark) colors.divider else colors.textSecondary.copy(alpha = 0.28f)
+                            val idleChipBg = when {
+                                isClassicChips -> Color.Transparent
+                                colors.isDark -> Color(0xFF12151A).copy(alpha = if (LocalHomeWallpaperOn.current) 0.48f else 0.62f)
+                                else -> Color(0xFFF6F8FB).copy(alpha = if (LocalHomeWallpaperOn.current) 0.58f else 0.72f)
+                            }
+                            val idleChipBorder = when {
+                                isClassicChips -> if (colors.isDark) colors.divider else colors.textSecondary.copy(alpha = 0.28f)
+                                colors.isDark -> Color.White.copy(alpha = 0.12f)
+                                else -> colors.textSecondary.copy(alpha = 0.22f)
+                            }
                             LazyRow(
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -4017,14 +4084,14 @@ private fun ChatsTabContent(
                                         HomeFilterChip.EDITED -> visibleChatsForCounts.count { it.hasEditedMessages }
                                     }
                                     val active = chip == selectedChip && selectedListId == null
-                                    val isClassicUi = com.wa.beastclient.ui.theme.LocalWuppClassicUi.current
+                                    val isClassicUi = LocalWuppClassicUi.current
                                     val chipRadius by animateDpAsState(
                                         targetValue = if (isClassicUi) 20.dp else if (active) 12.dp else 20.dp,
                                         animationSpec = WuppMotion.orNone(MaterialTheme.motionScheme.fastSpatialSpec(), reducedMotion),
                                         label = "filter_chip_radius_${chip.name}"
                                     )
                                     val chipBg by animateColorAsState(
-                                        targetValue = if (active) activeChipBg else Color.Transparent,
+                                        targetValue = if (active) activeChipBg else idleChipBg,
                                         animationSpec = WuppMotion.orNone(MaterialTheme.motionScheme.fastEffectsSpec(), reducedMotion),
                                         label = "filter_chip_bg_${chip.name}"
                                     )
@@ -4038,7 +4105,7 @@ private fun ChatsTabContent(
                                         modifier = Modifier
                                             .clip(chipShape)
                                             .background(chipBg)
-                                            .border(1.dp, borderColor, chipShape)
+                                            .border(if (isClassicUi) 1.dp else 0.75.dp, borderColor, chipShape)
                                             .clickable { onSelectChip(chip) }
                                             .padding(horizontal = 14.dp, vertical = 7.dp)
                                     ) {
@@ -4077,8 +4144,8 @@ private fun ChatsTabContent(
                                     Box(
                                         modifier = Modifier
                                             .clip(listShape)
-                                            .background(if (active) activeChipBg else Color.Transparent)
-                                            .border(1.dp, if (active) activeChipBorder else idleChipBorder, listShape)
+                                            .background(if (active) activeChipBg else idleChipBg)
+                                            .border(if (isClassicChips) 1.dp else 0.75.dp, if (active) activeChipBorder else idleChipBorder, listShape)
                                             .combinedClickable(
                                                 onClick = { if (active) onEditList(list) else onSelectList(list.id) },
                                                 onLongClick = { onEditList(list) },
@@ -4102,6 +4169,7 @@ private fun ChatsTabContent(
                                         Row(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(WuppRadius.XLarge))
+                                                .background(idleChipBg)
                                                 .border(1.dp, chipAccent.copy(alpha = 0.45f), RoundedCornerShape(WuppRadius.XLarge))
                                                 .clickable { onEditList(null) }
                                                 .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -4122,9 +4190,9 @@ private fun ChatsTabContent(
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(WuppRadius.XLarge))
-                                            .background(if (showExtraFilters) activeChipBg else Color.Transparent)
+                                            .background(if (showExtraFilters) activeChipBg else idleChipBg)
                                             .border(
-                                                1.dp,
+                                                if (isClassicChips) 1.dp else 0.75.dp,
                                                 if (showExtraFilters) activeChipBorder else idleChipBorder,
                                                 RoundedCornerShape(WuppRadius.XLarge)
                                             )
@@ -4147,7 +4215,7 @@ private fun ChatsTabContent(
                 HomeSectionKind.ARCHIVED_BANNER -> {
                     if (archivedCount > 0) {
                         item(key = "archived_banner_row") {
-                            val archAccent = homeAppearance.accentStyle.resolve(colors.isDark)
+                            val archAccent = resolveEffectiveHomeAccent(colors, LocalWuppDynamicColors.current, homeAppearance.accentStyle)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -4799,7 +4867,7 @@ internal fun ChatListRow(
     }
     val colors = LocalWaColors.current
     val mono = LocalWaMonoFamily.current
-    val homeAccent = homeAppearance.accentStyle.resolve(colors.isDark)
+    val homeAccent = resolveEffectiveHomeAccent(colors, LocalWuppDynamicColors.current, homeAppearance.accentStyle)
     val selfChat = LocalSelfChatIdentity.current
     val isSelfChat = !chat.isGroup && selfChat.isSelfChat(chat.jid)
     val rowInteraction = remember { MutableInteractionSource() }
@@ -5112,7 +5180,7 @@ internal fun ChatListRow(
                         Icon(
                             imageVector = Icons.Rounded.Lock,
                             contentDescription = appString(R.string.home_filter_locked),
-                            tint = colors.accentGreen,
+                            tint = homeAccent,
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -6571,7 +6639,7 @@ private fun ChannelListRow(
     val colors = LocalWaColors.current
     val mono = LocalWaMonoFamily.current
     val homeAppearance by HomeAppearanceManager.config.collectAsStateWithLifecycle()
-    val homeAccent = homeAppearance.accentStyle.resolve(colors.isDark)
+    val homeAccent = resolveEffectiveHomeAccent(colors, LocalWuppDynamicColors.current, homeAppearance.accentStyle)
 
     Row(
         modifier = Modifier
@@ -6609,14 +6677,14 @@ private fun ChannelListRow(
                         .size(21.dp)
                         .align(Alignment.BottomEnd)
                         .clip(CircleShape)
-                        .background(colors.brightGreen)
+                        .background(homeAccent)
                         .border(2.dp, colors.appSurface, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = appString(R.string.home_appearance_selected),
-                        tint = colors.brightGreen.contrastingContentColor(),
+                        tint = homeAccent.contrastingContentColor(),
                         modifier = Modifier.size(13.dp)
                     )
                 }
@@ -6647,7 +6715,7 @@ private fun ChannelListRow(
                         text = com.wa.beastclient.ui.components.formatChatListTime(channel.lastMessageTimestamp, includeSeconds = LocalWuppShowSeconds.current, use24Hour = LocalWuppUse24Hour.current),
                         fontFamily = mono,
                         fontSize = WuppTextSize.Label,
-                        color = if (channel.unreadCount > 0) colors.brightGreen else colors.textSecondary
+                        color = if (channel.unreadCount > 0) homeAccent else colors.textSecondary
                     )
                 }
             }
@@ -6682,13 +6750,13 @@ private fun ChannelListRow(
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(colors.brightGreen)
+                                .background(homeAccent)
                                 .padding(horizontal = 6.dp, vertical = 1.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = if (channel.unreadCount > 999) "999+" else channel.unreadCount.toString(),
-                                color = colors.brightGreen.contrastingContentColor(),
+                                color = homeAccent.contrastingContentColor(),
                                 fontSize = WuppTextSize.Caption,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = mono
@@ -7046,7 +7114,7 @@ private fun CommunityGroupRow(
 ) {
     val colors = LocalWaColors.current
     val homeAppearance by HomeAppearanceManager.config.collectAsStateWithLifecycle()
-    val homeAccent = homeAppearance.accentStyle.resolve(colors.isDark)
+    val homeAccent = resolveEffectiveHomeAccent(colors, LocalWuppDynamicColors.current, homeAppearance.accentStyle)
     val live by com.wa.beastclient.ui.components.rememberChatRowLive(chat.jid, chat.isGroup)
     val hasUnreadMention = live.hasUnreadMention
     val title = if (chat.isDefaultSubgroup && (chat.name.isBlank() || chat.name == chat.jid.substringBefore("@"))) {
@@ -7094,14 +7162,14 @@ private fun CommunityGroupRow(
                         .size(20.dp)
                         .align(Alignment.BottomEnd)
                         .clip(CircleShape)
-                        .background(colors.brightGreen)
+                        .background(homeAccent)
                         .border(2.dp, colors.appSurface, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = appString(R.string.home_appearance_selected),
-                        tint = colors.brightGreen.contrastingContentColor(),
+                        tint = homeAccent.contrastingContentColor(),
                         modifier = Modifier.size(12.dp)
                     )
                 }
@@ -7127,7 +7195,7 @@ private fun CommunityGroupRow(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = com.wa.beastclient.ui.components.formatChatListTime(chat.lastMessageTimestamp, includeSeconds = LocalWuppShowSeconds.current, use24Hour = LocalWuppUse24Hour.current),
-                        color = if (chat.unreadCount > 0) colors.accentGreen else colors.textSecondary,
+                        color = if (chat.unreadCount > 0) homeAccent else colors.textSecondary,
                         fontSize = WuppTextSize.Label
                     )
                 }
@@ -7161,12 +7229,12 @@ private fun CommunityGroupRow(
                             modifier = Modifier
                                 .size(20.dp)
                                 .clip(CircleShape)
-                                .background(colors.accentGreen),
+                                .background(homeAccent),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = chat.unreadCount.toString(),
-                                color = Color.White,
+                                color = homeAccent.contrastingContentColor(),
                                 fontSize = WuppTextSize.Caption,
                                 fontWeight = FontWeight.Bold
                             )
@@ -7265,9 +7333,8 @@ internal fun SettingsProfileRow(
         profile.phone.ifBlank { appString(R.string.whats_app_settings_my_account) }
     }
     val secondLine = profile.about.ifBlank { profile.phone.takeIf { it != displayName }.orEmpty() }
-    Surface(
+    WuppGlassCard(
         shape = RoundedCornerShape(SettingsGroupRadius),
-        color = colors.elevatedBar,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -7337,18 +7404,18 @@ internal fun StealthOfflineHero(
 ) {
     val colors = LocalWaColors.current
     val accent = colors.accentGreen
-    val background by animateColorAsState(
-        targetValue = if (checked) accent.copy(alpha = if (colors.isDark) 0.22f else 0.16f) else colors.elevatedBar,
+    val activeBg by animateColorAsState(
+        targetValue = if (checked) accent.copy(alpha = if (colors.isDark) 0.22f else 0.16f) else Color.Transparent,
         label = "offline_hero_bg"
     )
-    Surface(
+    WuppGlassCard(
         shape = RoundedCornerShape(SettingsGroupRadius),
-        color = background,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(activeBg)
                 .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
                 .padding(start = 18.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -7623,9 +7690,8 @@ private fun ToolsVaultTab(
                 // No big "Settings" title here: the home top bar shows it on the You tab, in the same
                 // spot as every other tab's title, and the stand-alone screen has its own title bar.
                 val searchShape = CircleShape
-                Surface(
+                WuppGlassCard(
                     shape = searchShape,
-                    color = colors.elevatedBar,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)

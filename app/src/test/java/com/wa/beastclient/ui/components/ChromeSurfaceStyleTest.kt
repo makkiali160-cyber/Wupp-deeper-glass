@@ -23,13 +23,18 @@ class ChromeSurfaceStyleTest {
     fun resolveLiquidGlassSurfaceAlpha_adaptsForApiBlurSupport() {
         val darkGlass = resolveLiquidGlassSurfaceAlpha(isDark = true, renderEffectSupported = true)
         val darkFallback = resolveLiquidGlassSurfaceAlpha(isDark = true, renderEffectSupported = false)
-        assertTrue(darkGlass < 0.6f)
-        assertTrue(darkFallback > 0.8f)
+        assertEquals(0.62f, darkGlass, 0.001f)
+        assertEquals(0.90f, darkFallback, 0.001f)
 
         val lightGlass = resolveLiquidGlassSurfaceAlpha(isDark = false, renderEffectSupported = true)
         val lightFallback = resolveLiquidGlassSurfaceAlpha(isDark = false, renderEffectSupported = false)
-        assertTrue(lightGlass < 0.7f)
-        assertTrue(lightFallback > 0.9f)
+        assertEquals(0.72f, lightGlass, 0.001f)
+        assertEquals(0.94f, lightFallback, 0.001f)
+
+        assertEquals(0.54f, resolveGlassCardSurfaceAlpha(isDark = true, liveBlur = true), 0.001f)
+        assertEquals(0.68f, resolveGlassCardSurfaceAlpha(isDark = false, liveBlur = true), 0.001f)
+        assertEquals(0.66f, resolveGlassCardSurfaceAlpha(isDark = true, liveBlur = false), 0.001f)
+        assertEquals(0.80f, resolveGlassCardSurfaceAlpha(isDark = false, liveBlur = false), 0.001f)
     }
 
     @Test
@@ -44,11 +49,25 @@ class ChromeSurfaceStyleTest {
             resolveChromeBarSurfaceAlpha(isDark = true, renderEffectSupported = true, classicMode = true),
             0.001f
         )
-        assertTrue(
-            resolveChromeBarSurfaceAlpha(isDark = true, renderEffectSupported = true, classicMode = false) < 0.7f
+        assertEquals(
+            0.66f,
+            resolveChromeBarSurfaceAlpha(isDark = true, renderEffectSupported = true, classicMode = false),
+            0.001f
         )
-        assertTrue(
-            resolveChromeBarSurfaceAlpha(isDark = false, renderEffectSupported = false, classicMode = false) > 0.85f
+        assertEquals(
+            0.76f,
+            resolveChromeBarSurfaceAlpha(isDark = false, renderEffectSupported = true, classicMode = false),
+            0.001f
+        )
+        assertEquals(
+            0.90f,
+            resolveChromeBarSurfaceAlpha(isDark = true, renderEffectSupported = false, classicMode = false),
+            0.001f
+        )
+        assertEquals(
+            0.94f,
+            resolveChromeBarSurfaceAlpha(isDark = false, renderEffectSupported = false, classicMode = false),
+            0.001f
         )
     }
 

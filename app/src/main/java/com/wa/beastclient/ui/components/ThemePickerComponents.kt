@@ -586,12 +586,22 @@ private fun ThemePreviewCard(
             null
         }
     )
+    val isClassic = com.wa.beastclient.ui.theme.LocalWuppClassicUi.current
     val borderColor by animateColorAsState(
-        targetValue = if (selected) appColors.brightGreen else appColors.divider,
+        targetValue = when {
+            selected -> appColors.brightGreen
+            !isClassic && appColors.isDark -> Color.White.copy(alpha = 0.14f)
+            else -> appColors.divider
+        },
         label = "themeBorder"
     )
     val cardBg by animateColorAsState(
-        targetValue = if (selected) appColors.pillActiveBg.copy(alpha = 0.42f) else appColors.appSurface.copy(alpha = 0.45f),
+        targetValue = when {
+            selected -> appColors.pillActiveBg.copy(alpha = 0.42f)
+            isClassic -> appColors.appSurface.copy(alpha = 0.45f)
+            appColors.isDark -> Color(0xFF12151A).copy(alpha = 0.62f)
+            else -> Color(0xFFF6F8FB).copy(alpha = 0.78f)
+        },
         label = "themeCardBg"
     )
 
@@ -611,7 +621,7 @@ private fun ThemePreviewCard(
         modifier = modifier
             .clip(RoundedCornerShape(WuppRadius.Large))
             .border(
-                width = if (selected) 2.dp else 1.dp,
+                width = if (selected) 2.dp else if (isClassic) 1.dp else 0.7.dp,
                 color = borderColor,
                 shape = RoundedCornerShape(WuppRadius.Large)
             )

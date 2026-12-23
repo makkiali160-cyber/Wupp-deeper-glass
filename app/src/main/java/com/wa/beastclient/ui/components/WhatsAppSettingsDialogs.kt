@@ -120,7 +120,17 @@ fun SettingsProfileHeaderCard(
     onClick: () -> Unit
 ) {
     val colors = LocalWaColors.current
-    val pillBg = if (colors.isDark) Color(0xFF1F2227) else Color(0xFFE9E9EE)
+    val isClassic = com.wa.beastclient.ui.theme.LocalWuppClassicUi.current
+    val pillBg = when {
+        isClassic -> if (colors.isDark) Color(0xFF1F2227) else Color(0xFFE9E9EE)
+        colors.isDark -> Color(0xFF12151A).copy(alpha = 0.72f)
+        else -> Color(0xFFF6F8FB).copy(alpha = 0.84f)
+    }
+    val pillRim = if (isClassic) Modifier else Modifier.border(
+        width = 0.65.dp,
+        color = if (colors.isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.75f),
+        shape = CircleShape
+    )
     val displayName = profile.pushName.ifBlank {
         profile.phone.ifBlank { appString(R.string.whats_app_settings_my_account) }
     }
@@ -137,7 +147,8 @@ fun SettingsProfileHeaderCard(
         // Floating iOS-style status/about thought pill
         Surface(
             shape = CircleShape,
-            color = pillBg
+            color = pillBg,
+            modifier = pillRim
         ) {
             Text(
                 text = aboutLabel,
@@ -155,6 +166,7 @@ fun SettingsProfileHeaderCard(
                 .size(7.dp)
                 .clip(CircleShape)
                 .background(pillBg)
+                .then(pillRim)
         )
         Spacer(modifier = Modifier.height(4.dp))
         Box(

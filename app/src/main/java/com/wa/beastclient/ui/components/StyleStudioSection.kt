@@ -141,13 +141,26 @@ private fun StudioCard(
     content: @Composable () -> Unit
 ) {
     val colors = LocalWaColors.current
+    val isClassic = com.wa.beastclient.ui.theme.LocalWuppClassicUi.current
     val shape = RoundedCornerShape(WuppRadius.Medium)
+    val cardBg = when {
+        selected -> colors.pillActiveBg.copy(alpha = 0.6f)
+        isClassic -> colors.appSurface.copy(alpha = 0.55f)
+        colors.isDark -> androidx.compose.ui.graphics.Color(0xFF12151A).copy(alpha = 0.62f)
+        else -> androidx.compose.ui.graphics.Color(0xFFF6F8FB).copy(alpha = 0.78f)
+    }
+    val cardBorder = when {
+        selected -> colors.accentGreen
+        isClassic -> colors.divider
+        colors.isDark -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f)
+        else -> colors.divider
+    }
     Column(
         modifier = Modifier
             .widthIn(min = if (compact) 84.dp else 118.dp)
             .clip(shape)
-            .background(if (selected) colors.pillActiveBg.copy(alpha = 0.6f) else colors.appSurface.copy(alpha = 0.55f))
-            .border(if (selected) 1.5.dp else 0.8.dp, if (selected) colors.accentGreen else colors.divider, shape)
+            .background(cardBg)
+            .border(if (selected) 1.5.dp else 0.7.dp, cardBorder, shape)
             .semantics {
                 role = Role.RadioButton
                 this.selected = selected

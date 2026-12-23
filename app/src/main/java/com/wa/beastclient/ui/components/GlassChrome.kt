@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChatBubble
@@ -48,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -141,12 +144,25 @@ internal fun resolveLiquidGlassSurfaceAlpha(
     isDark: Boolean,
     renderEffectSupported: Boolean
 ): Float = if (renderEffectSupported) {
-    if (isDark) 0.44f else 0.56f
+    if (isDark) 0.62f else 0.72f
 } else {
-    if (isDark) 0.88f else 0.94f
+    if (isDark) 0.90f else 0.94f
 }
 
 internal fun resolveChromeBarTintColor(colors: WaColors): Color = colors.appSurface
+
+/** Opacity for [WuppGlassCard] smoked glass surfaces (settings groups and cards). */
+internal fun resolveGlassCardSurfaceAlpha(
+    isDark: Boolean,
+    liveBlur: Boolean
+): Float = if (liveBlur) {
+    if (isDark) 0.54f else 0.68f
+} else {
+    if (isDark) 0.66f else 0.80f
+}
+
+/** Optional backdrop recorded strictly behind Settings cards (wallpaper/gradient) so cards never self-sample. */
+val LocalWuppSettingsBackdropState = staticCompositionLocalOf<WuppBackdropState?> { null }
 
 /** Popup opacity when nothing is blurred under it: solid enough that no text shows through. */
 internal const val POPUP_SOLID_ALPHA_DARK = 0.97f
@@ -165,8 +181,8 @@ internal const val POPUP_SOLID_ALPHA_LIGHT = 0.98f
  */
 internal fun resolvePopupGlassAlpha(isDark: Boolean, liveBlur: Boolean, dense: Boolean = false): Float = when {
     !liveBlur -> if (isDark) POPUP_SOLID_ALPHA_DARK else POPUP_SOLID_ALPHA_LIGHT
-    dense -> if (isDark) 0.62f else 0.76f
-    else -> if (isDark) 0.52f else 0.68f
+    dense -> if (isDark) 0.72f else 0.80f
+    else -> if (isDark) 0.64f else 0.74f
 }
 
 /** Dim over the chat behind a long-press menu, so the menu stands out from busy messages. */
@@ -217,8 +233,8 @@ internal fun resolveChromeBarSurfaceAlpha(
     classicMode: Boolean
 ): Float = when {
     classicMode -> 1f
-    renderEffectSupported -> if (isDark) 0.56f else 0.72f
-    else -> if (isDark) 0.88f else 0.94f
+    renderEffectSupported -> if (isDark) 0.66f else 0.76f
+    else -> if (isDark) 0.90f else 0.94f
 }
 
 /**
@@ -362,9 +378,9 @@ fun WuppGlassContainer(
     shape: Shape = CircleShape,
     elevation: Dp = 16.dp,
     backdropState: WuppBackdropState? = null,
-    blurRadius: Dp = 9.dp,
-    refractionHeight: Dp = 12.dp,
-    refractionAmount: Dp = 22.dp,
+    blurRadius: Dp = 22.dp,
+    refractionHeight: Dp = 8.dp,
+    refractionAmount: Dp = 14.dp,
     chromaticAberration: Boolean = false,
     surfaceTintOverride: Color? = null,
     surfaceAlphaOverride: Float? = null,
@@ -405,7 +421,7 @@ fun WuppGlassContainer(
     val surfaceTint = surfaceTintOverride ?: when {
         // WhatsApp's floating surfaces in dark mode (search bar, "Ask Meta AI" bubble).
         colors.themeMode == WuppThemeMode.DARK -> colors.elevatedBar
-        colors.isDark -> Color(0xFF14181C)
+        colors.isDark -> Color(0xFF101215)
         else -> Color(0xFFF7F9FC)
     }
 
@@ -431,8 +447,8 @@ fun WuppGlassContainer(
                 highlight = {
                     if (showHighlight) {
                         Highlight(
-                            width = 0.45.dp,
-                            alpha = if (colors.isDark) 0.10f else 0.55f,
+                            width = 0.65.dp,
+                            alpha = if (colors.isDark) 0.34f else 0.75f,
                             style = HighlightStyle.Default
                         )
                     } else {
@@ -446,24 +462,39 @@ fun WuppGlassContainer(
                 shadow = {
                     Shadow(
                         radius = elevation,
-                        color = Color.Black.copy(alpha = if (colors.isDark) 0.22f else 0.12f)
+                        color = Color.Black.copy(alpha = if (colors.isDark) 0.34f else 0.14f)
                     )
                 },
                 innerShadow = {
                     InnerShadow(
                         radius = 6.dp,
-                        alpha = if (showHighlight) (if (colors.isDark) 0.08f else 0.06f) else 0f
+                        alpha = if (showHighlight) (if (colors.isDark) 0.16f else 0.06f) else 0f
                     )
                 },
                 onDrawSurface = {
-                    drawRect(surfaceTint.copy(alpha = surfaceAlpha))
+                    val topAlpha = (surfaceAlpha - 0.08f).coerceAtLeast(0.32f)
+                    val bottomAlpha = (surfaceAlpha + 0.06f).coerceAtMost(0.98f)
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            0.0f to surfaceTint.copy(alpha = topAlpha),
+                            1.0f to surfaceTint.copy(alpha = bottomAlpha)
+                        )
+                    )
+                    if (colors.isDark) {
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                0.0f to Color.White.copy(alpha = 0.07f),
+                                0.38f to Color.Transparent
+                            )
+                        )
+                    }
                 }
             )
             .then(
                 if (!hasLiveBackdrop && showHighlight) {
                     Modifier.border(
-                        width = 0.5.dp,
-                        color = if (colors.isDark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.36f),
+                        width = 0.65.dp,
+                        color = if (colors.isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.48f),
                         shape = shape
                     )
                 } else {
@@ -474,6 +505,119 @@ fun WuppGlassContainer(
     ) {
         content()
     }
+}
+
+/**
+ * Smoked translucent glass card for Settings groups, profile header, hero toggles, and nested
+ * settings sections. Uses a vertical hairline rim gradient so cards read as glass even on AMOLED black.
+ * Falls back cleanly to a flat elevated surface in Classic mode.
+ */
+@Composable
+fun WuppGlassCard(
+    modifier: Modifier = Modifier,
+    colors: WaColors = LocalWaColors.current,
+    shape: Shape = RoundedCornerShape(SettingsGroupRadius),
+    backdropState: WuppBackdropState? = LocalWuppSettingsBackdropState.current,
+    surfaceTintOverride: Color? = null,
+    surfaceAlphaOverride: Float? = null,
+    classicMode: Boolean = LocalWuppClassicUi.current,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    if (resolveChromeSurfaceStyle(classicMode) == ChromeSurfaceStyle.CLASSIC_FLAT) {
+        Column(
+            modifier = modifier
+                .clip(shape)
+                .background(surfaceTintOverride ?: colors.elevatedBar)
+                .border(
+                    width = 0.75.dp,
+                    color = colors.divider,
+                    shape = shape
+                ),
+            content = content
+        )
+        return
+    }
+
+    val backdrop: Backdrop = liveBackdropOrEmpty(backdropState)
+    val hasLiveBackdrop = backdropState?.live == true
+    val surfaceAlpha = surfaceAlphaOverride ?: resolveGlassCardSurfaceAlpha(
+        isDark = colors.isDark,
+        liveBlur = hasLiveBackdrop
+    )
+    val surfaceTint = surfaceTintOverride ?: if (colors.isDark) {
+        Color(0xFF12151A)
+    } else {
+        Color(0xFFF6F8FB)
+    }
+    val rimBrush = remember(colors.isDark) {
+        if (colors.isDark) {
+            Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.20f),
+                    Color.White.copy(alpha = 0.08f),
+                    Color.White.copy(alpha = 0.04f)
+                )
+            )
+        } else {
+            Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.85f),
+                    Color.White.copy(alpha = 0.45f),
+                    Color.Black.copy(alpha = 0.06f)
+                )
+            )
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .drawBackdrop(
+                backdrop = backdrop,
+                shape = { shape },
+                effects = {
+                    if (hasLiveBackdrop) {
+                        vibrancy()
+                        blur(24.dp.toPx())
+                    }
+                },
+                highlight = {
+                    Highlight(
+                        width = 0.dp,
+                        alpha = 0f,
+                        style = HighlightStyle.Default
+                    )
+                },
+                shadow = {
+                    Shadow(
+                        radius = 12.dp,
+                        color = Color.Black.copy(alpha = if (colors.isDark) 0.28f else 0.08f)
+                    )
+                },
+                innerShadow = {
+                    InnerShadow(
+                        radius = 6.dp,
+                        alpha = if (colors.isDark) 0.14f else 0.05f
+                    )
+                },
+                onDrawSurface = {
+                    drawRect(surfaceTint.copy(alpha = surfaceAlpha))
+                    if (colors.isDark) {
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                0.0f to Color.White.copy(alpha = 0.065f),
+                                0.35f to Color.Transparent
+                            )
+                        )
+                    }
+                }
+            )
+            .border(
+                width = 0.65.dp,
+                brush = rimBrush,
+                shape = shape
+            ),
+        content = content
+    )
 }
 
 /**
@@ -564,9 +708,9 @@ fun WuppGlassCircleButton(
         shape = CircleShape,
         elevation = if (size >= 48.dp) 10.dp else 4.dp,
         backdropState = backdropState,
-        blurRadius = if (size >= 48.dp) 9.dp else 7.dp,
-        refractionHeight = if (size >= 48.dp) 12.dp else 8.dp,
-        refractionAmount = if (size >= 48.dp) 22.dp else 14.dp,
+        blurRadius = if (size >= 48.dp) 22.dp else 18.dp,
+        refractionHeight = if (size >= 48.dp) 8.dp else 6.dp,
+        refractionAmount = if (size >= 48.dp) 14.dp else 10.dp,
         classicMode = classicMode,
         contentAlignment = Alignment.Center
     ) {
@@ -643,7 +787,8 @@ fun WuppGlassTopBar(
                 shape = { RectangleShape },
                 effects = {
                     if (hasLiveBackdrop) {
-                        blur(16.dp.toPx())
+                        vibrancy()
+                        blur(24.dp.toPx())
                     }
                 },
                 highlight = {
@@ -860,10 +1005,10 @@ internal fun mapPagerPositionToNavPosition(
     return lowerSlot + (upperSlot - lowerSlot) * fraction
 }
 
-internal const val NAV_PILL_BLUR_DP = 14f
-internal const val NAV_SCRIM_MID_ALPHA = 0.5f
-internal const val NAV_SCRIM_LOW_ALPHA = 0.88f
-internal const val NAV_SCRIM_EDGE_ALPHA = 0.94f
+internal const val NAV_PILL_BLUR_DP = 26f
+internal const val NAV_SCRIM_MID_ALPHA = 0.42f
+internal const val NAV_SCRIM_LOW_ALPHA = 0.78f
+internal const val NAV_SCRIM_EDGE_ALPHA = 0.90f
 
 /**
  * How solid the floating tab pill is. More solid than other glass, because its small labels sit
@@ -871,7 +1016,7 @@ internal const val NAV_SCRIM_EDGE_ALPHA = 0.94f
  * under it is sharp, so it's nearly opaque.
  */
 internal fun resolveNavPillSurfaceAlpha(isDark: Boolean, liveBlur: Boolean): Float = when {
-    liveBlur -> if (isDark) 0.70f else 0.80f
+    liveBlur -> if (isDark) 0.74f else 0.82f
     else -> if (isDark) 0.95f else 0.97f
 }
 
@@ -1182,7 +1327,7 @@ fun WuppGlassNavBar(
     val homeWallpaperOn = LocalHomeWallpaperOn.current
     val barSurfaceTint = when {
         whatsAppDarkBar -> colors.appSurface
-        colors.isDark -> Color(0xFF141E24)
+        colors.isDark -> Color(0xFF0E1014)
         else -> Color(0xFFF6F9F7)
     }
     val barSurfaceAlpha = resolveNavPillSurfaceAlpha(
@@ -1390,27 +1535,41 @@ fun WuppGlassNavBar(
                             // readable words fighting with the tab labels.
                             blur(NAV_PILL_BLUR_DP.dp.toPx())
                             lens(
-                                refractionHeight = 16.dp.toPx(),
-                                refractionAmount = 28.dp.toPx(),
+                                refractionHeight = 10.dp.toPx(),
+                                refractionAmount = 14.dp.toPx(),
                                 depthEffect = true
                             )
                         }
                     },
                     highlight = {
                         Highlight(
-                            width = 0.65.dp,
-                            alpha = if (colors.isDark) 0.72f else 0.94f,
+                            width = 0.7.dp,
+                            alpha = if (colors.isDark) 0.58f else 0.90f,
                             style = HighlightStyle.Default
                         )
                     },
                     shadow = {
                         Shadow(
-                            radius = 20.dp,
-                            color = Color.Black.copy(alpha = if (colors.isDark) 0.42f else 0.16f)
+                            radius = 22.dp,
+                            color = Color.Black.copy(alpha = if (colors.isDark) 0.48f else 0.16f)
+                        )
+                    },
+                    innerShadow = {
+                        InnerShadow(
+                            radius = 8.dp,
+                            alpha = if (colors.isDark) 0.18f else 0.08f
                         )
                     },
                     onDrawSurface = {
                         drawRect(barSurfaceTint.copy(alpha = barSurfaceAlpha))
+                        if (colors.isDark) {
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    0.0f to Color.White.copy(alpha = 0.06f),
+                                    0.42f to Color.Transparent
+                                )
+                            )
+                        }
                     }
                 )
                 .pointerInput(tabs.size, isLtr) {
@@ -1600,7 +1759,7 @@ fun WuppGlassNavBar(
                             if (tab.badgeCount > 0) {
                                 val badgeRing = when {
                                     whatsAppDarkBar -> colors.appSurface
-                                    colors.isDark -> Color(0xFF1A2226)
+                                    colors.isDark -> Color(0xFF0E1014)
                                     else -> Color.White
                                 }
                                 Box(

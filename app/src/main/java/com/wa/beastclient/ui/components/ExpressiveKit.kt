@@ -39,12 +39,15 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import com.wa.beastclient.ui.icons.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wa.beastclient.ui.theme.LocalWaColors
+import com.wa.beastclient.ui.theme.LocalWuppClassicUi
 import com.wa.beastclient.ui.theme.contrastingContentColor
 import com.wa.beastclient.ui.theme.WuppTextSize
 
@@ -101,9 +105,12 @@ fun Modifier.expressivePressScale(
     }
 }
 
+private val LocalInsideGlassGroup = staticCompositionLocalOf { false }
+
 /**
- * A titled block of settings rows. Rows sit 2dp apart as separate tiles, with no lines between
- * them. A blank [title] leaves the header out.
+ * A titled block of settings rows. In Liquid Glass mode, rows share a single [WuppGlassCard]
+ * with subtle hairlines between them. In Classic mode, rows sit 2dp apart as flat tiles.
+ * A blank [title] leaves the header out.
  */
 @Composable
 fun ExpressiveSegmentedGroup(
@@ -113,6 +120,7 @@ fun ExpressiveSegmentedGroup(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalWaColors.current
+    val isClassic = LocalWuppClassicUi.current
     Column(modifier = modifier.fillMaxWidth()) {
         if (title.isNotBlank()) {
             Text(
@@ -125,13 +133,24 @@ fun ExpressiveSegmentedGroup(
                     .semantics { heading() }
             )
         }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(SettingsGroupRadius)),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            content = content
-        )
+        if (isClassic) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(SettingsGroupRadius)),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                content = content
+            )
+        } else {
+            WuppGlassCard(
+                shape = RoundedCornerShape(SettingsGroupRadius),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                CompositionLocalProvider(LocalInsideGlassGroup provides true) {
+                    content()
+                }
+            }
+        }
         if (footer.isNotBlank()) {
             Text(
                 text = footer,
@@ -253,20 +272,56 @@ fun ExpressiveSegmentedContainer(
     content: @Composable () -> Unit
 ) {
     val colors = LocalWaColors.current
+    val isClassic = LocalWuppClassicUi.current
+    val insideGlassGroup = LocalInsideGlassGroup.current
     val shape = expressiveSegmentShape(position)
-    val containerColor = if (highlighted) {
-        colors.accentGreen.copy(alpha = if (colors.isDark) 0.16f else 0.12f)
-    } else {
-        colors.elevatedBar
+    if (isClassic) {
+        val containerColor = if (highlighted) {
+            colors.accentGreen.copy(alpha = if (colors.isDark) 0.16f else 0.12f)
+        } else {
+            colors.elevatedBar
+        }
+        Surface(
+            shape = shape,
+            color = containerColor,
+            modifier = modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                content()
+            }
+        }
+        return
     }
-    Surface(
+    if (insideGlassGroup) {
+        val rowBg = if (highlighted) {
+            colors.accentGreen.copy(alpha = if (colors.isDark) 0.16f else 0.12f)
+        } else {
+            Color.Transparent
+        }
+        val dividerColor = if (colors.isDark) Color.White.copy(alpha = 0.07f) else colors.divider
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(rowBg)
+        ) {
+            content()
+            if (position != ExpressiveSegmentPosition.BOTTOM && position != ExpressiveSegmentPosition.SINGLE) {
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = dividerColor,
+                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
+                )
+            }
+        }
+        return
+    }
+    WuppGlassCard(
         shape = shape,
-        color = containerColor,
+        surfaceTintOverride = if (highlighted) colors.accentGreen else null,
+        surfaceAlphaOverride = if (highlighted) (if (colors.isDark) 0.16f else 0.12f) else null,
         modifier = modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            content()
-        }
+        content()
     }
 }
 

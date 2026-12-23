@@ -172,12 +172,6 @@ internal fun applyDynamicColorSchemeToWaColors(
     base: WaColors,
     scheme: ColorScheme
 ): WaColors {
-    val richButtonAccent = if (base.isDark) {
-        val raw = blendRgb(scheme.primary, scheme.onPrimary, 0.38f)
-        if (raw.luminance() > 0.30f) blendRgb(raw, scheme.onPrimary, 0.25f) else raw
-    } else {
-        scheme.primary
-    }
     return base.copy(
         chatCanvas = if (base.isDark) {
             blendRgb(scheme.surfaceContainerLowest, scheme.primaryContainer, 0.08f)
@@ -192,7 +186,10 @@ internal fun applyDynamicColorSchemeToWaColors(
             blendRgb(scheme.primaryContainer, Color.White, 0.08f)
         },
         incomingBubble = if (base.isDark) scheme.surfaceContainer else scheme.surface,
-        accentGreen = richButtonAccent,
+        // Keep accentGreen and brightGreen aligned with the Material 3 primary so FABs, badges,
+        // switches, and AMOLED pill containers all share the same wallpaper accent instead of a
+        // darkened blend; foregrounds use contrastingContentColor() for crisp readability.
+        accentGreen = scheme.primary,
         brightGreen = scheme.primary,
         blueTick = scheme.tertiary,
         textPrimary = scheme.onSurface,
@@ -571,7 +568,25 @@ val LocalWuppChatTextDirection = staticCompositionLocalOf { com.wa.beastclient.d
 val LocalWuppClassicUi = staticCompositionLocalOf { false }
 /** Smooth mode: no live glass blur, so scrolling keeps full frame rate on weaker phones. */
 val LocalWuppSmoothMode = staticCompositionLocalOf { false }
+/** True when a real Material You wallpaper [ColorScheme] is active on this device. */
+val LocalWuppDynamicColors = staticCompositionLocalOf { false }
 val LocalWuppBubbleRadiusDp = staticCompositionLocalOf { 15 }
+
+/**
+ * Resolves the Home accent color (FAB, unread timestamps, unread badges, drafts, local pins,
+ * archived count). When Material You Dynamic Colors is active, or when Home is using the default
+ * Emerald accent, this follows [WaColors.brightGreen] (which holds the active M3 primary or theme
+ * accent) so every Home accent matches the Live pill, chips, and bottom nav badge.
+ */
+fun resolveEffectiveHomeAccent(
+    colors: WaColors,
+    dynamicColors: Boolean,
+    accentStyle: com.wa.beastclient.domain.appearance.HomeAccentStyle
+): Color = if (dynamicColors || accentStyle == com.wa.beastclient.domain.appearance.HomeAccentStyle.EMERALD) {
+    colors.brightGreen
+} else {
+    accentStyle.resolve(colors.isDark)
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -756,6 +771,7 @@ fun WuppTheme(
         ),
         LocalWuppClassicUi provides classicUi,
         LocalWuppSmoothMode provides smoothMode,
+        LocalWuppDynamicColors provides (dynamicScheme != null),
         LocalWuppBubbleRadiusDp provides bubbleCornerRadiusDp.coerceIn(4, 24),
         com.wa.beastclient.ui.icons.LocalWuppIconPack provides look.iconPack,
         LocalWuppTickStyle provides look.tickStyle,
