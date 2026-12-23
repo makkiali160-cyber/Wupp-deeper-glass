@@ -90,3 +90,102 @@ object WuppFixedColors {
     /** Text on that chip. */
     val PreviewChipText = Color(0xFFEAEDEE)
 }
+
+/**
+ * Glass, smoked-card, rim and sheen values shared by the Compose chrome. Screens and chrome draw
+ * these tokens instead of typing color numbers or alpha values by hand, so the glass look stays
+ * in one place and [DesignTokenScanTest][com.wa.beastclient.ui.theme.DesignTokenScanTest] stays clean.
+ */
+object WuppGlassTokens {
+    // Liquid glass container tints.
+    val ContainerTintDark = Color(0xFF101215)
+    val ContainerTintLight = Color(0xFFF7F9FC)
+    // Smoked card tints (settings cards, theme previews, style cards).
+    val CardTintDark = Color(0xFF12151A)
+    val CardTintLight = Color(0xFFF6F8FB)
+    // Floating bottom navigation pill and badge rings.
+    val NavPillTintDark = Color(0xFF0E1014)
+    val NavPillTintLight = Color(0xFFF6F9F7)
+    // Idle icon tint on light glass navigation.
+    val NavIdleTintLight = Color(0xFF202B32)
+    // Classic (flat) card fills that sit next to glass cards.
+    val ClassicCardDark = Color(0xFF1F2227)
+    val ClassicCardLight = Color(0xFFE9E9EE)
+    // Ink on top of bright green toggles in the settings dialogs.
+    val OnBrightToggle = Color(0xFF072B17)
+    // Home appearance preview fills.
+    val PreviewElevatedDark = Color(0xFF14181F)
+    val PreviewElevatedLight = Color(0xFFF6F7FA)
+    val PreviewNestedDark = Color(0xFF1C222B)
+    // Light circular button fill used in classic mode.
+    val ClassicCircleLight = Color(0xFFEBEBF0)
+    // Home surface tone fills.
+    val HomeElevatedDark = Color(0xFF101318)
+    val HomeElevatedLight = Color(0xFFF6F7FA)
+    // Elevated chat-row card fill.
+    val RowCardDark = Color(0xFF191E26)
+    // Status ring and story error colors on Home.
+    val StatusMineBg = Color(0xFF1A3438)
+    val StatusRing = Color(0xFF4A2531)
+    val StatusRingTint = Color(0xFFF48FB1)
+    val StoryError = Color(0xFFFF6B6B)
+    val StoryErrorBg = Color(0xB344181A)
+    // Synthwave theme-preview wash.
+    val SynthwaveWashA = Color(0x3D6D28D9)
+    val SynthwaveWashB = Color(0x2800E5B8)
+
+    // Specular rim and sheen alphas for dark glass.
+    const val SheenTopAlpha = 0.07f
+    const val CardSheenTopAlpha = 0.065f
+    const val NavSheenTopAlpha = 0.06f
+    const val CardRimTopAlpha = 0.20f
+    const val CardRimMidAlpha = 0.08f
+    const val CardRimBottomAlpha = 0.04f
+    const val DividerOnDarkLightAlpha = 0.08f
+    const val HighlightBorderDarkAlpha = 0.14f
+    const val HighlightBorderLightAlpha = 0.48f
+    const val AccentRimAlpha = 0.28f
+}
+
+/** Fallback colors for contact and group avatars on Home. Same in every theme. */
+object WuppAvatarTokens {
+    val PaletteDark: List<Color> = listOf(
+        Color(0xFF4A2E2B), // Warm terracotta brown (e.g. Mom)
+        Color(0xFF1E3A5F), // Deep slate blue (e.g. Talha)
+        Color(0xFF3E2742), // Plum
+        Color(0xFF1B3B36), // Deep teal
+        Color(0xFF423824)  // Charcoal olive
+    )
+    val PaletteLight: List<Color> = listOf(
+        Color(0xFFF2998E), // Peach
+        Color(0xFF78A9FF), // Sky blue
+        Color(0xFFD7AEFB), // Lavender
+        Color(0xFF81C995), // Sage
+        Color(0xFFFDD663)  // Warm amber
+    )
+    val GroupBgDark = Color(0xFF092D2F)
+    val GroupFgDark = Color(0xFF95DBD4)
+    val GroupBgLight = Color(0xFF1F353D)
+    val GroupFgLight = Color(0xFF99B2BD)
+    val DefaultBgDark = Color(0xFF3B4A54)
+    val DefaultFgDark = Color(0xFF8A979F)
+    val DefaultBgLight = Color(0xFFDFE5E7)
+    val DefaultFgLight = Color(0xFFFFFFFF)
+}
+
+/** Silver / Chrome and Platinum Chrome theme values (smoked obsidian glass and frosted platinum). */
+object WuppSilverTokens {
+    val ObsidianDeep = Color(0xFF0B0D11)
+    val ObsidianBase = Color(0xFF101318)
+    val SmokedGlassTint = Color(0xFF0E1116)
+    val SilverBase = Color(0xFFD8DEE9)
+    val SilverHighlight = Color(0xFFF2F5F9)
+    val SilverMuted = Color(0xFFA7B0BE)
+    val PlatinumSurface = Color(0xFFEEF1F6)
+    val SlateChrome = Color(0xFF3B4252)
+    val SlateChromeBright = Color(0xFF4C566A)
+    // Vertical specular rim gradient for silver/chrome glass (white 0.34 -> 0.14 -> 0.06).
+    const val RimTopAlpha = 0.34f
+    const val RimMidAlpha = 0.14f
+    const val RimBottomAlpha = 0.06f
+}

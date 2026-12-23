@@ -1,7 +1,9 @@
 package com.wa.beastclient.ui.theme
 
 import android.app.Activity
+import android.content.Context
 import android.os.Build
+import android.os.PowerManager
 
 /** Plain description of a display mode, so the choice below can be tested without Android. */
 data class DisplayModeInfo(
@@ -42,9 +44,14 @@ fun applyHighRefreshRate(activity: Activity, enabled: Boolean) {
     runCatching {
         val window = activity.window
         val attrs = window.attributes
-        if (!enabled) {
-            if (attrs.preferredDisplayModeId != 0) {
+        // While the phone is saving power, the OS overrides the window mode anyway. Clear our
+        // pin so the system can pick whatever rate it wants without a fight.
+        val powerSave = (activity.getSystemService(Context.POWER_SERVICE) as? PowerManager)
+            ?.isPowerSaveMode == true
+        if (!enabled || powerSave) {
+            if (attrs.preferredDisplayModeId != 0 || attrs.preferredRefreshRate != 0f) {
                 attrs.preferredDisplayModeId = 0
+                attrs.preferredRefreshRate = 0f
                 window.attributes = attrs
             }
             return
@@ -62,15 +69,25 @@ fun applyHighRefreshRate(activity: Activity, enabled: Boolean) {
         val all = display.supportedModes.map(toInfo)
         val target = pickHighestRefreshMode(current, all)
         if (target == null) {
+            // Already at the best rate for this resolution (or a 60 Hz screen): restore default.
             if (shouldClearStoredMode(current, attrs.preferredDisplayModeId, all)) {
                 attrs.preferredDisplayModeId = 0
+                attrs.preferredRefreshRate = 0f
                 window.attributes = attrs
             }
             return
         }
+        // Pin both the mode id and the refresh rate so SurfaceFlinger schedules 8.3 ms frames
+        // at the active resolution (120 Hz on Galaxy S23 SM-S911W, 90 Hz on 90 Hz phones).
+        var changed = false
         if (attrs.preferredDisplayModeId != target.id) {
             attrs.preferredDisplayModeId = target.id
-            window.attributes = attrs
+            changed = true
         }
+        if (attrs.preferredRefreshRate != target.refreshRate) {
+            attrs.preferredRefreshRate = target.refreshRate
+            changed = true
+        }
+        if (changed) window.attributes = attrs
     }
 }

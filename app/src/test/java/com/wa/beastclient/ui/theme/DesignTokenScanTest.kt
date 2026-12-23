@@ -89,8 +89,6 @@ class DesignTokenScanTest {
             "com/wa/beastclient/ui/components/ExpressiveKit.kt" to 1,
             "com/wa/beastclient/ui/components/FullScreenMediaViewer.kt" to 13,
             "com/wa/beastclient/ui/components/FullScreenStatusViewer.kt" to 9,
-            "com/wa/beastclient/ui/components/GlassChrome.kt" to 6,
-            "com/wa/beastclient/ui/components/HomeAppearanceSheet.kt" to 4,
             "com/wa/beastclient/ui/components/InlineTimestampMessage.kt" to 1,
             "com/wa/beastclient/ui/components/LocationMessageHelper.kt" to 15,
             "com/wa/beastclient/ui/components/MediaVaultSheet.kt" to 1,
@@ -100,10 +98,7 @@ class DesignTokenScanTest {
             "com/wa/beastclient/ui/components/QuickContactDialog.kt" to 2,
             "com/wa/beastclient/ui/components/ScheduledMessagesSheet.kt" to 8,
             "com/wa/beastclient/ui/components/StickerStudioDialog.kt" to 2,
-            "com/wa/beastclient/ui/components/ThemePickerComponents.kt" to 2,
-            "com/wa/beastclient/ui/components/WhatsAppSettingsDialogs.kt" to 4,
             "com/wa/beastclient/ui/screens/ChatScreen.kt" to 79,
-            "com/wa/beastclient/ui/screens/HomeScreen.kt" to 35,
             "com/wa/beastclient/ui/screens/LinkDeviceScreen.kt" to 9
         )
 

@@ -32,4 +32,12 @@ class HighRefreshRateTest {
         assertNull(pickHighestRefreshMode(cur, listOf(cur, DisplayModeInfo(9, 720, 1600, 120f))))
         assertNull(pickHighestRefreshMode(cur, emptyList()))
     }
+
+    @Test
+    fun picks90HzOnA90HzPhoneAndLeaves60HzAlone() {
+        val modes90 = listOf(cur, DisplayModeInfo(5, 1080, 2400, 90f))
+        assertEquals(5, pickHighestRefreshMode(cur, modes90)?.id)
+        // A 60 Hz-only screen has nothing better, so the system default stays.
+        assertNull(pickHighestRefreshMode(cur, listOf(cur)))
+    }
 }

@@ -18,9 +18,9 @@ class PopupGlassAlphaTest {
 
     @Test
     fun withLiveBlurPopupsStaySeeThroughButReadable() {
-        assertEquals(0.64f, resolvePopupGlassAlpha(isDark = true, liveBlur = true), 0.001f)
+        assertEquals(0.60f, resolvePopupGlassAlpha(isDark = true, liveBlur = true), 0.001f)
         assertEquals(0.74f, resolvePopupGlassAlpha(isDark = false, liveBlur = true), 0.001f)
-        assertEquals(0.72f, resolvePopupGlassAlpha(isDark = true, liveBlur = true, dense = true), 0.001f)
+        assertEquals(0.68f, resolvePopupGlassAlpha(isDark = true, liveBlur = true, dense = true), 0.001f)
         assertEquals(0.80f, resolvePopupGlassAlpha(isDark = false, liveBlur = true, dense = true), 0.001f)
         for (dark in listOf(true, false)) {
             val normal = resolvePopupGlassAlpha(isDark = dark, liveBlur = true)

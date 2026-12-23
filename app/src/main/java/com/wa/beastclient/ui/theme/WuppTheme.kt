@@ -24,6 +24,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
@@ -52,7 +53,10 @@ enum class WuppThemeMode(
     NOIR_GOLD("noir_gold", R.string.wupp_theme_mode_noir_gold_label, R.string.wupp_theme_mode_noir_gold_tagline),
     PAPER_INK("paper_ink", R.string.wupp_theme_mode_paper_ink_label, R.string.wupp_theme_mode_paper_ink_tagline),
     GLACIER("glacier", R.string.wupp_theme_mode_glacier_label, R.string.wupp_theme_mode_glacier_tagline),
-    EMBER("ember", R.string.wupp_theme_mode_ember_label, R.string.wupp_theme_mode_ember_tagline);
+    EMBER("ember", R.string.wupp_theme_mode_ember_label, R.string.wupp_theme_mode_ember_tagline),
+    // Smoked obsidian glass with brushed silver/chrome accents, and its frosted platinum light twin.
+    SILVER_CHROME("silver_chrome", R.string.wupp_theme_mode_silver_chrome_label, R.string.wupp_theme_mode_silver_chrome_tagline),
+    PLATINUM_CHROME("platinum_chrome", R.string.wupp_theme_mode_platinum_chrome_label, R.string.wupp_theme_mode_platinum_chrome_tagline);
 
     val label: String get() = appString(labelRes)
 
@@ -465,9 +469,75 @@ val WaEmberColors = WaColors(
     doodleTintAlpha = 0.06f
 )
 
-
+/**
+ * Silver / Chrome: smoked obsidian glass with brushed silver accents. Dark ink goes on top of the
+ * silver FAB, badges and active pills through [contrastingContentColor].
+ */
+val WaSilverChromeColors = WaColors(
+    themeMode = WuppThemeMode.SILVER_CHROME,
+    isDark = true,
+    chatCanvas = Color(0xFF0B0D11),
+    appSurface = Color(0xFF0B0D11),
+    elevatedBar = Color(0xFF101318),
+    outgoingBubble = Color(0xFF262C36),
+    incomingBubble = Color(0xFF14181E),
+    accentGreen = Color(0xFFD8DEE9),
+    brightGreen = Color(0xFFF2F5F9),
+    blueTick = Color(0xFF9FB4CC),
+    textPrimary = Color(0xFFF2F5F9),
+    textSecondary = Color(0xFFA7B0BE),
+    pillActiveBg = Color(0xFF1C222B),
+    pillActiveText = Color(0xFFF2F5F9),
+    pillInactiveBg = Color(0xFF151A21),
+    antiDeleteRed = Color(0xFFFF6B7A),
+    warningAmber = Color(0xFFF0C36A),
+    quotedBg = Color(0x33000000),
+    divider = Color(0xFF232A34),
+    mediaScrim = Color(0x80000000),
+    doodleColor = Color(0xFFC7D0DC),
+    doodleTintAlpha = 0.065f
+)
 
 /**
+ * Platinum Chrome: the light twin of Silver / Chrome. Frosted platinum surfaces with slate-chrome
+ * accents (#3B4252 / #4C566A).
+ */
+val WaPlatinumChromeColors = WaColors(
+    themeMode = WuppThemeMode.PLATINUM_CHROME,
+    isDark = false,
+    chatCanvas = Color(0xFFE6EAF1),
+    appSurface = Color(0xFFEEF1F6),
+    elevatedBar = Color(0xFFF7F9FC),
+    outgoingBubble = Color(0xFFD6DEEA),
+    incomingBubble = Color(0xFFFFFFFF),
+    accentGreen = Color(0xFF3B4252),
+    brightGreen = Color(0xFF4C566A),
+    blueTick = Color(0xFF4C6A8A),
+    textPrimary = Color(0xFF1A1F2B),
+    textSecondary = Color(0xFF4F5868),
+    pillActiveBg = Color(0xFF3B4252),
+    pillActiveText = Color(0xFFF2F5F9),
+    pillInactiveBg = Color(0xFFDFE4EC),
+    antiDeleteRed = Color(0xFFC62828),
+    warningAmber = Color(0xFFB45309),
+    quotedBg = Color(0x14000000),
+    divider = Color(0xFFD3D9E3),
+    mediaScrim = Color(0x66000000),
+    doodleColor = Color(0xFF7C8799),
+    doodleTintAlpha = 0.08f
+)
+
+/** Vertical specular rim brush for Silver / Chrome smoked-obsidian glass (white 0.34 -> 0.14 -> 0.06). */
+fun silverChromeRimBrush(): Brush = Brush.verticalGradient(
+    listOf(
+        Color.White.copy(alpha = WuppSilverTokens.RimTopAlpha),
+        Color.White.copy(alpha = WuppSilverTokens.RimMidAlpha),
+        Color.White.copy(alpha = WuppSilverTokens.RimBottomAlpha)
+    )
+)
+
+/**
+ * With "Follow phone theme" on, the picked theme is kept when it already matches the phone
  * With "Follow phone theme" on, the picked theme is kept when it already matches the phone
  * (a light theme in light mode, a dark one in dark mode). Otherwise Wupp uses Light or Dark.
  */
@@ -498,6 +568,8 @@ fun colorsForTheme(
         WuppThemeMode.PAPER_INK -> WaPaperInkColors
         WuppThemeMode.GLACIER -> WaGlacierColors
         WuppThemeMode.EMBER -> WaEmberColors
+        WuppThemeMode.SILVER_CHROME -> WaSilverChromeColors
+        WuppThemeMode.PLATINUM_CHROME -> WaPlatinumChromeColors
     }
     var resolved = when {
         dynamicScheme != null -> applyDynamicColorSchemeToWaColors(base, dynamicScheme)
@@ -795,7 +867,9 @@ internal fun resolvePaletteStyleForTheme(themeMode: WuppThemeMode): com.material
         WuppThemeMode.SAKURA -> com.materialkolor.PaletteStyle.Vibrant
 
         WuppThemeMode.PAPER_INK,
-        WuppThemeMode.NOIR_GOLD -> com.materialkolor.PaletteStyle.Neutral
+        WuppThemeMode.NOIR_GOLD,
+        WuppThemeMode.SILVER_CHROME,
+        WuppThemeMode.PLATINUM_CHROME -> com.materialkolor.PaletteStyle.Neutral
 
         else -> com.materialkolor.PaletteStyle.Expressive
     }

@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Description
@@ -79,6 +80,8 @@ import com.wa.beastclient.ui.theme.LocalWaColors
 import com.wa.beastclient.ui.theme.WuppAccentColor
 import com.wa.beastclient.ui.theme.WuppFontStyle
 import com.wa.beastclient.ui.theme.WuppThemeMode
+import com.wa.beastclient.ui.theme.WuppGlassTokens
+import com.wa.beastclient.ui.theme.silverChromeRimBrush
 import com.wa.beastclient.ui.theme.colorsForTheme
 import com.wa.beastclient.ui.theme.look
 import com.wa.beastclient.ui.theme.contrastingContentColor
@@ -599,8 +602,8 @@ private fun ThemePreviewCard(
         targetValue = when {
             selected -> appColors.pillActiveBg.copy(alpha = 0.42f)
             isClassic -> appColors.appSurface.copy(alpha = 0.45f)
-            appColors.isDark -> Color(0xFF12151A).copy(alpha = 0.62f)
-            else -> Color(0xFFF6F8FB).copy(alpha = 0.78f)
+            appColors.isDark -> WuppGlassTokens.CardTintDark.copy(alpha = 0.62f)
+            else -> WuppGlassTokens.CardTintLight.copy(alpha = 0.78f)
         },
         label = "themeCardBg"
     )
@@ -615,6 +618,8 @@ private fun ThemePreviewCard(
         WuppThemeMode.PAPER_INK -> Icons.Rounded.Description
         WuppThemeMode.GLACIER -> Icons.Rounded.AcUnit
         WuppThemeMode.EMBER -> Icons.Rounded.LocalFireDepartment
+        WuppThemeMode.SILVER_CHROME -> Icons.Rounded.AutoAwesome
+        WuppThemeMode.PLATINUM_CHROME -> Icons.Rounded.LightMode
     }
 
     Surface(
@@ -653,12 +658,20 @@ private fun ThemePreviewCard(
                             .background(
                                 Brush.linearGradient(
                                     listOf(
-                                        Color(0x3D6D28D9),
+                                        WuppGlassTokens.SynthwaveWashA,
                                         Color.Transparent,
-                                        Color(0x2800E5B8)
+                                        WuppGlassTokens.SynthwaveWashB
                                     )
                                 )
                             )
+                    )
+                }
+                if (mode == WuppThemeMode.SILVER_CHROME) {
+                    // Specular silver rim over smoked obsidian glass.
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(silverChromeRimBrush())
                     )
                 }
 

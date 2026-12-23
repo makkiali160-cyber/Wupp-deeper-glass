@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import com.materialkolor.PaletteStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MaterialKolorThemeTest {
@@ -16,6 +17,26 @@ class MaterialKolorThemeTest {
         assertEquals(PaletteStyle.Neutral, resolvePaletteStyleForTheme(WuppThemeMode.NOIR_GOLD))
         assertEquals(PaletteStyle.Expressive, resolvePaletteStyleForTheme(WuppThemeMode.AMOLED))
         assertEquals(PaletteStyle.Expressive, resolvePaletteStyleForTheme(WuppThemeMode.LIGHT))
+        assertEquals(PaletteStyle.Neutral, resolvePaletteStyleForTheme(WuppThemeMode.SILVER_CHROME))
+        assertEquals(PaletteStyle.Neutral, resolvePaletteStyleForTheme(WuppThemeMode.PLATINUM_CHROME))
+    }
+
+    @Test
+    fun silverChromeAndPlatinumChromePalettesKeepTheirMeasuredValues() {
+        val dark = colorsForTheme(WuppThemeMode.SILVER_CHROME)
+        assertTrue(dark.isDark)
+        assertEquals("#0B0D11", "#%06X".format(dark.appSurface.value.shr(32).toLong() and 0xFFFFFF))
+        assertEquals("#101318", "#%06X".format(dark.elevatedBar.value.shr(32).toLong() and 0xFFFFFF))
+        assertEquals("#D8DEE9", "#%06X".format(dark.accentGreen.value.shr(32).toLong() and 0xFFFFFF))
+        assertEquals("#F2F5F9", "#%06X".format(dark.brightGreen.value.shr(32).toLong() and 0xFFFFFF))
+        // Brushed silver is bright, so icons on FAB/badges/pills must use dark ink.
+        assertEquals(WuppFixedColors.OnAccent, dark.brightGreen.contrastingContentColor())
+
+        val light = colorsForTheme(WuppThemeMode.PLATINUM_CHROME)
+        assertTrue(!light.isDark)
+        assertEquals("#EEF1F6", "#%06X".format(light.appSurface.value.shr(32).toLong() and 0xFFFFFF))
+        assertEquals("#3B4252", "#%06X".format(light.accentGreen.value.shr(32).toLong() and 0xFFFFFF))
+        assertEquals("#4C566A", "#%06X".format(light.brightGreen.value.shr(32).toLong() and 0xFFFFFF))
     }
 
     @Test

@@ -23,7 +23,7 @@ class ChromeSurfaceStyleTest {
     fun resolveLiquidGlassSurfaceAlpha_adaptsForApiBlurSupport() {
         val darkGlass = resolveLiquidGlassSurfaceAlpha(isDark = true, renderEffectSupported = true)
         val darkFallback = resolveLiquidGlassSurfaceAlpha(isDark = true, renderEffectSupported = false)
-        assertEquals(0.62f, darkGlass, 0.001f)
+        assertEquals(0.56f, darkGlass, 0.001f)
         assertEquals(0.90f, darkFallback, 0.001f)
 
         val lightGlass = resolveLiquidGlassSurfaceAlpha(isDark = false, renderEffectSupported = true)
@@ -31,7 +31,7 @@ class ChromeSurfaceStyleTest {
         assertEquals(0.72f, lightGlass, 0.001f)
         assertEquals(0.94f, lightFallback, 0.001f)
 
-        assertEquals(0.54f, resolveGlassCardSurfaceAlpha(isDark = true, liveBlur = true), 0.001f)
+        assertEquals(0.52f, resolveGlassCardSurfaceAlpha(isDark = true, liveBlur = true), 0.001f)
         assertEquals(0.68f, resolveGlassCardSurfaceAlpha(isDark = false, liveBlur = true), 0.001f)
         assertEquals(0.66f, resolveGlassCardSurfaceAlpha(isDark = true, liveBlur = false), 0.001f)
         assertEquals(0.80f, resolveGlassCardSurfaceAlpha(isDark = false, liveBlur = false), 0.001f)
@@ -50,7 +50,7 @@ class ChromeSurfaceStyleTest {
             0.001f
         )
         assertEquals(
-            0.66f,
+            0.60f,
             resolveChromeBarSurfaceAlpha(isDark = true, renderEffectSupported = true, classicMode = false),
             0.001f
         )

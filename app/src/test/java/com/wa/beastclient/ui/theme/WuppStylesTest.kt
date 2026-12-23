@@ -30,7 +30,9 @@ class WuppStylesTest {
         assertEquals(WuppThemeMode.GLACIER, WuppThemeMode.fromStorageKey("aurora", legacyDarkFallback = false))
         assertEquals(WuppThemeMode.SAKURA, WuppThemeMode.fromStorageKey("lavender", legacyDarkFallback = false))
         assertEquals(WuppThemeMode.LIGHT, WuppThemeMode.fromStorageKey("ios", legacyDarkFallback = true))
-        assertEquals(9, WuppThemeMode.entries.size)
+        assertEquals(11, WuppThemeMode.entries.size)
+        assertEquals(WuppThemeMode.SILVER_CHROME, WuppThemeMode.fromStorageKey("silver_chrome", legacyDarkFallback = false))
+        assertEquals(WuppThemeMode.PLATINUM_CHROME, WuppThemeMode.fromStorageKey("platinum_chrome", legacyDarkFallback = true))
     }
 
     @Test

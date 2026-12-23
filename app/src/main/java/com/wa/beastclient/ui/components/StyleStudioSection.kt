@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +44,10 @@ import com.wa.beastclient.ui.icons.Icon
 import com.wa.beastclient.ui.icons.LocalWuppIconPack
 import com.wa.beastclient.ui.icons.WuppIconPack
 import com.wa.beastclient.ui.theme.LocalWaColors
+import com.wa.beastclient.ui.theme.WuppGlassTokens
+import com.wa.beastclient.ui.theme.WuppSilverTokens
+import com.wa.beastclient.ui.theme.WuppThemeMode
+import com.wa.beastclient.ui.theme.silverChromeRimBrush
 import com.wa.beastclient.ui.theme.LocalWuppBubbleRadiusDp
 import com.wa.beastclient.ui.theme.WuppBubbleStyle
 import com.wa.beastclient.ui.theme.WuppRadius
@@ -142,24 +147,31 @@ private fun StudioCard(
 ) {
     val colors = LocalWaColors.current
     val isClassic = com.wa.beastclient.ui.theme.LocalWuppClassicUi.current
-    val shape = RoundedCornerShape(WuppRadius.Medium)
+    val shape = remember { RoundedCornerShape(WuppRadius.Medium) }
+    val isSilver = colors.themeMode == WuppThemeMode.SILVER_CHROME
     val cardBg = when {
         selected -> colors.pillActiveBg.copy(alpha = 0.6f)
         isClassic -> colors.appSurface.copy(alpha = 0.55f)
-        colors.isDark -> androidx.compose.ui.graphics.Color(0xFF12151A).copy(alpha = 0.62f)
-        else -> androidx.compose.ui.graphics.Color(0xFFF6F8FB).copy(alpha = 0.78f)
+        isSilver -> WuppSilverTokens.SmokedGlassTint.copy(alpha = 0.68f)
+        colors.themeMode == WuppThemeMode.PLATINUM_CHROME -> WuppSilverTokens.PlatinumSurface.copy(alpha = 0.82f)
+        colors.isDark -> WuppGlassTokens.CardTintDark.copy(alpha = 0.62f)
+        else -> WuppGlassTokens.CardTintLight.copy(alpha = 0.78f)
     }
     val cardBorder = when {
         selected -> colors.accentGreen
         isClassic -> colors.divider
-        colors.isDark -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f)
+        isSilver -> androidx.compose.ui.graphics.Color.White.copy(alpha = WuppGlassTokens.HighlightBorderDarkAlpha)
         else -> colors.divider
+    }
+    val rim = remember(isSilver, isClassic) {
+        if (isSilver && !isClassic) silverChromeRimBrush() else null
     }
     Column(
         modifier = Modifier
             .widthIn(min = if (compact) 84.dp else 118.dp)
             .clip(shape)
             .background(cardBg)
+            .then(if (rim != null) Modifier.border(0.65.dp, rim, shape) else Modifier)
             .border(if (selected) 1.5.dp else 0.7.dp, cardBorder, shape)
             .semantics {
                 role = Role.RadioButton

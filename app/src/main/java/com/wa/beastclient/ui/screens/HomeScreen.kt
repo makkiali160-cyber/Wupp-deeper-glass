@@ -369,6 +369,10 @@ import com.wa.beastclient.ui.theme.LocalWuppShowSeconds
 import com.wa.beastclient.ui.theme.LocalWuppUse24Hour
 import com.wa.beastclient.ui.theme.LocaleHelper
 import com.wa.beastclient.ui.theme.WuppFixedColors
+import com.wa.beastclient.ui.theme.WuppAvatarTokens
+import com.wa.beastclient.ui.theme.WuppGlassTokens
+import com.wa.beastclient.ui.theme.WuppSilverTokens
+import com.wa.beastclient.ui.theme.WuppThemeMode
 import com.wa.beastclient.ui.theme.contrastingContentColor
 import com.wa.beastclient.ui.theme.resolveEffectiveHomeAccent
 import com.wa.beastclient.ui.theme.WuppClockFormat
@@ -987,8 +991,13 @@ fun HomeScreen(
         accentStyle = homeAppearance.accentStyle
     )
     val effectiveAppSurface = when (homeAppearance.surfaceTone) {
-        HomeSurfaceTone.OLED_PURE -> if (colors.isDark) Color(0xFF000000) else colors.appSurface
-        HomeSurfaceTone.ELEVATED_CARDS -> if (colors.isDark) Color(0xFF101318) else Color(0xFFF6F7FA)
+        HomeSurfaceTone.OLED_PURE -> if (colors.isDark) Color.Black else colors.appSurface
+        HomeSurfaceTone.ELEVATED_CARDS -> when {
+            colors.themeMode == WuppThemeMode.SILVER_CHROME -> WuppSilverTokens.SmokedGlassTint
+            colors.themeMode == WuppThemeMode.PLATINUM_CHROME -> WuppSilverTokens.PlatinumSurface
+            colors.isDark -> WuppGlassTokens.HomeElevatedDark
+            else -> WuppGlassTokens.HomeElevatedLight
+        }
         HomeSurfaceTone.ADAPTIVE -> colors.appSurface
         HomeSurfaceTone.GRADIENT -> colors.appSurface
     }
@@ -1313,9 +1322,10 @@ fun HomeScreen(
                 else -> {
                 val isClassicTop = stealth.classicFlatLook
                 val iosCircleBg = when {
-                    isClassicTop -> if (colors.isDark) colors.pillInactiveBg else Color(0xFFEBEBF0)
-                    colors.isDark -> Color(0xFF14181F).copy(alpha = 0.72f)
-                    else -> Color(0xFFF6F8FB).copy(alpha = 0.82f)
+                    isClassicTop -> if (colors.isDark) colors.pillInactiveBg else WuppGlassTokens.ClassicCircleLight
+                    colors.themeMode == WuppThemeMode.SILVER_CHROME -> WuppSilverTokens.SmokedGlassTint.copy(alpha = 0.72f)
+                    colors.isDark -> WuppGlassTokens.PreviewElevatedDark.copy(alpha = 0.72f)
+                    else -> WuppGlassTokens.CardTintLight.copy(alpha = 0.82f)
                 }
                 val iosCircleRim = if (isClassicTop) Modifier else Modifier.border(
                     width = 0.65.dp,
@@ -3181,21 +3191,26 @@ internal fun IosInlineSearchBar(
     val wallpaperOn = LocalHomeWallpaperOn.current
     val fill = when {
         isClassicUi -> {
-            val solidFill = if (colors.isDark) colors.pillInactiveBg else Color(0xFFEBEBF0)
+            val solidFill = if (colors.isDark) colors.pillInactiveBg else WuppGlassTokens.ClassicCircleLight
             if (wallpaperOn) solidFill.copy(alpha = HOME_WALLPAPER_SURFACE_ALPHA) else solidFill
         }
-        colors.isDark -> Color(0xFF12151A).copy(alpha = if (wallpaperOn) 0.56f else 0.76f)
-        else -> Color(0xFFF6F8FB).copy(alpha = if (wallpaperOn) 0.68f else 0.86f)
+        colors.themeMode == WuppThemeMode.SILVER_CHROME -> WuppSilverTokens.SmokedGlassTint.copy(alpha = if (wallpaperOn) 0.56f else 0.76f)
+        colors.themeMode == WuppThemeMode.PLATINUM_CHROME -> WuppSilverTokens.PlatinumSurface.copy(alpha = if (wallpaperOn) 0.68f else 0.86f)
+        colors.isDark -> WuppGlassTokens.CardTintDark.copy(alpha = if (wallpaperOn) 0.56f else 0.76f)
+        else -> WuppGlassTokens.CardTintLight.copy(alpha = if (wallpaperOn) 0.68f else 0.86f)
     }
-    val rimModifier = if (isClassicUi) Modifier else Modifier.border(
-        width = 0.65.dp,
-        brush = Brush.verticalGradient(
+    val rimBrush = remember(colors.isDark) {
+        Brush.verticalGradient(
             if (colors.isDark) {
                 listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.06f))
             } else {
                 listOf(Color.White.copy(alpha = 0.80f), Color.Black.copy(alpha = 0.06f))
             }
-        ),
+        )
+    }
+    val rimModifier = if (isClassicUi) Modifier else Modifier.border(
+        width = 0.65.dp,
+        brush = rimBrush,
         shape = CircleShape
     )
     Row(
@@ -3567,7 +3582,7 @@ private fun CallsTab(
                     )
                 }
 
-                items(items = callableContacts, key = { "call_contact_${it.jid}" }) { peer ->
+                items(items = callableContacts, key = { "call_contact_${it.jid}" }, contentType = { "call_contact" }) { peer ->
                     val displayName = peer.name.ifBlank { peer.jid.substringBefore("@") }
                     val subtitle = peer.aboutText.ifBlank {
                         peer.jid.substringBefore("@").substringBefore(":")
@@ -3799,13 +3814,7 @@ internal fun ContactAvatar(
         }
     }
     val palette = remember(jid, isGroup) {
-        val pairs = listOf(
-            Color(0xFF4A2E2B) to Color(0xFFF2998E), // Warm terracotta brown / peach (e.g. Mom)
-            Color(0xFF1E3A5F) to Color(0xFF78A9FF), // Deep slate blue / sky blue (e.g. Talha)
-            Color(0xFF3E2742) to Color(0xFFD7AEFB), // Plum / lavender
-            Color(0xFF1B3B36) to Color(0xFF81C995), // Deep teal / sage
-            Color(0xFF423824) to Color(0xFFFDD663)  // Charcoal olive / warm amber
-        )
+        val pairs = WuppAvatarTokens.PaletteDark.zip(WuppAvatarTokens.PaletteLight)
         pairs[abs(jid.substringBefore("@").hashCode()) % pairs.size]
     }
     val isDarkAvatar = LocalWaColors.current.isDark
@@ -3819,8 +3828,8 @@ internal fun ContactAvatar(
                     // A real picture draws its own background. Pictures with see-through parts
                     // (Meta AI's ring) no longer sit on a coloured disc.
                     avatarBmp != null -> Color.Transparent
-                    isGroup -> if (isDarkAvatar) GROUP_AVATAR_BG_DARK else Color(0xFF1F353D)
-                    showsDefaultPerson -> if (isDarkAvatar) DEFAULT_AVATAR_BG_DARK else DEFAULT_AVATAR_BG_LIGHT
+                    isGroup -> if (isDarkAvatar) WuppAvatarTokens.GroupBgDark else WuppAvatarTokens.GroupBgLight
+                    showsDefaultPerson -> if (isDarkAvatar) WuppAvatarTokens.DefaultBgDark else WuppAvatarTokens.DefaultBgLight
                     else -> palette.first
                 }
             ),
@@ -3837,7 +3846,7 @@ internal fun ContactAvatar(
             Icon(
                 painter = painterResource(R.drawable.ic_avatar_community),
                 contentDescription = null,
-                tint = if (isDarkAvatar) GROUP_AVATAR_FG_DARK else Color(0xFF99B2BD),
+                tint = if (isDarkAvatar) WuppAvatarTokens.GroupFgDark else WuppAvatarTokens.GroupFgLight,
                 modifier = Modifier.size(size * 0.54f)
             )
         } else if (!hideAvatar && !initialChar.isNullOrBlank()) {
@@ -3854,7 +3863,7 @@ internal fun ContactAvatar(
             androidx.compose.material3.Icon(
                 imageVector = Icons.Rounded.Person,
                 contentDescription = null,
-                tint = if (isDarkAvatar) DEFAULT_AVATAR_FG_DARK else DEFAULT_AVATAR_FG_LIGHT,
+                tint = if (isDarkAvatar) WuppAvatarTokens.DefaultFgDark else WuppAvatarTokens.DefaultFgLight,
                 modifier = Modifier
                     .requiredSize(size * 1.2f)
                     .offset(y = size * 0.12f)
@@ -3863,13 +3872,6 @@ internal fun ContactAvatar(
     }
 }
 
-// WhatsApp's dark group placeholder: deep teal disc, pale teal people.
-private val GROUP_AVATAR_BG_DARK = Color(0xFF092D2F)
-private val GROUP_AVATAR_FG_DARK = Color(0xFF95DBD4)
-private val DEFAULT_AVATAR_BG_DARK = Color(0xFF3B4A54)
-private val DEFAULT_AVATAR_FG_DARK = Color(0xFF8A979F)
-private val DEFAULT_AVATAR_BG_LIGHT = Color(0xFFDFE5E7)
-private val DEFAULT_AVATAR_FG_LIGHT = Color(0xFFFFFFFF)
 
 @Composable
 private fun ChatsTabContent(
@@ -4061,8 +4063,10 @@ private fun ChatsTabContent(
                             val activeChipBorder = if (whatsAppChips) colors.pillActiveBg else chipAccent.copy(alpha = 0.55f)
                             val idleChipBg = when {
                                 isClassicChips -> Color.Transparent
-                                colors.isDark -> Color(0xFF12151A).copy(alpha = if (LocalHomeWallpaperOn.current) 0.48f else 0.62f)
-                                else -> Color(0xFFF6F8FB).copy(alpha = if (LocalHomeWallpaperOn.current) 0.58f else 0.72f)
+                                colors.themeMode == WuppThemeMode.SILVER_CHROME -> WuppSilverTokens.SmokedGlassTint.copy(alpha = if (LocalHomeWallpaperOn.current) 0.48f else 0.62f)
+                                colors.themeMode == WuppThemeMode.PLATINUM_CHROME -> WuppSilverTokens.PlatinumSurface.copy(alpha = if (LocalHomeWallpaperOn.current) 0.58f else 0.72f)
+                                colors.isDark -> WuppGlassTokens.CardTintDark.copy(alpha = if (LocalHomeWallpaperOn.current) 0.48f else 0.62f)
+                                else -> WuppGlassTokens.CardTintLight.copy(alpha = if (LocalHomeWallpaperOn.current) 0.58f else 0.72f)
                             }
                             val idleChipBorder = when {
                                 isClassicChips -> if (colors.isDark) colors.divider else colors.textSecondary.copy(alpha = 0.28f)
@@ -4073,7 +4077,7 @@ private fun ChatsTabContent(
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                items(visibleChips) { chip ->
+                                items(visibleChips, key = { "filter_chip_${it.name}" }, contentType = { "filter_chip" }) { chip ->
                                     val count = when (chip) {
                                         HomeFilterChip.ALL -> visibleChatsForCounts.size
                                         HomeFilterChip.UNREAD -> unreadChipCount
@@ -4138,7 +4142,7 @@ private fun ChatsTabContent(
                                     }
                                 }
                                 // Your own lists (#279). Tap to show one; tap it again or long-press to edit.
-                                items(chatLists, key = { "chat_list_${it.id}" }) { list ->
+                                items(chatLists, key = { "chat_list_${it.id}" }, contentType = { "chat_list" }) { list ->
                                     val active = list.id == selectedListId
                                     val listShape = RoundedCornerShape(if (active) WuppRadius.Medium else WuppRadius.XLarge)
                                     Box(
@@ -4389,7 +4393,7 @@ private fun ChatsTabContent(
                 }
             }
         } else {
-            items(chats, key = { it.jid }) { chat ->
+            items(chats, key = { it.jid }, contentType = { "chat_row" }) { chat ->
                 // A chat that gets a new message glides to the top (placement only, no fade-in, Part C2.7).
                 Column(
                     modifier = Modifier.then(
@@ -4438,7 +4442,7 @@ private fun ChatsTabContent(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
                 )
             }
-            items(searchContactMatches, key = { "search_contact_${it.jid}" }) { contact ->
+            items(searchContactMatches, key = { "search_contact_${it.jid}" }, contentType = { "search_contact" }) { contact ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -4483,7 +4487,7 @@ private fun ChatsTabContent(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                 )
             }
-            items(ftsHits.take(6), key = { "fts_${it.id}" }) { hit ->
+            items(ftsHits.take(6), key = { "fts_${it.id}" }, contentType = { "fts_hit" }) { hit ->
                 val hitLabel = if (hit.isFromMe) {
                     "You"
                 } else {
@@ -4791,7 +4795,7 @@ private fun ArchivedChatsContent(
                     .navigationBarsPadding(),
                 contentPadding = PaddingValues(bottom = bottomPadding)
             ) {
-                items(chats, key = { "archived_${it.jid}" }) { chat ->
+                items(chats, key = { "archived_${it.jid}" }, contentType = { "chat_row" }) { chat ->
                     Column(
                         modifier = Modifier.then(
                             if (reducedMotion) Modifier
@@ -4872,7 +4876,12 @@ internal fun ChatListRow(
     val isSelfChat = !chat.isGroup && selfChat.isSelfChat(chat.jid)
     val rowInteraction = remember { MutableInteractionSource() }
     val cardBaseBg = if (homeAppearance.surfaceTone == HomeSurfaceTone.ELEVATED_CARDS) {
-        if (colors.isDark) Color(0xFF191E26) else Color.White
+        when {
+            colors.themeMode == WuppThemeMode.SILVER_CHROME -> WuppSilverTokens.SmokedGlassTint
+            colors.themeMode == WuppThemeMode.PLATINUM_CHROME -> WuppSilverTokens.PlatinumSurface
+            colors.isDark -> WuppGlassTokens.RowCardDark
+            else -> Color.White
+        }
     } else {
         Color.Transparent
     }
@@ -4886,6 +4895,11 @@ internal fun ChatListRow(
         animationSpec = WuppMotion.orNone(MaterialTheme.motionScheme.fastSpatialSpec(), reducedMotion),
         label = "chat_row_radius"
     )
+    // One shape per radius step instead of a new RoundedCornerShape on every scroll frame.
+    val rowShape = remember(rowRadius) { RoundedCornerShape(rowRadius) }
+    val hasUnreadMessages by remember(chat.unreadCount, selected) {
+        derivedStateOf { chat.unreadCount > 0 || selected }
+    }
     val avatarSize = if (compactRows) minOf(46, homeAppearance.avatarSizeDp).dp else homeAppearance.avatarSizeDp.dp
     val rowVerticalPad = if (compactRows) minOf(6f, homeAppearance.rowDensity.verticalPadDp).dp else homeAppearance.rowDensity.verticalPadDp.dp
     val rowHeight = (avatarSize.value + rowVerticalPad.value * 2f + if (homeAppearance.previewMaxLines > 1) 14f else 4f).dp
@@ -4902,7 +4916,7 @@ internal fun ChatListRow(
                 horizontal = if (selected || homeAppearance.surfaceTone == HomeSurfaceTone.ELEVATED_CARDS) 8.dp else 0.dp,
                 vertical = if (homeAppearance.surfaceTone == HomeSurfaceTone.ELEVATED_CARDS) 3.dp else 1.dp
             )
-            .clip(RoundedCornerShape(rowRadius))
+            .clip(rowShape)
             .height(rowHeight)
             .background(rowBg)
             .then(
@@ -4910,7 +4924,7 @@ internal fun ChatListRow(
                     Modifier.border(
                         1.dp,
                         homeAccent.copy(alpha = 0.35f),
-                        RoundedCornerShape(rowRadius)
+                        rowShape
                     )
                 } else {
                     Modifier
@@ -4932,7 +4946,7 @@ internal fun ChatListRow(
                     .width(3.dp)
                     .height(avatarSize * 0.62f)
                     .clip(RoundedCornerShape(WuppRadius.XSmall))
-                    .background(if (chat.unreadCount > 0 || selected) homeAccent else Color.Transparent)
+                    .background(if (hasUnreadMessages) homeAccent else Color.Transparent)
             )
         }
         val avatarMorphShape = com.wa.beastclient.ui.components.rememberAvatarSelectionMorphShape(selected = selected)
@@ -5409,7 +5423,7 @@ private fun ChannelsTabContent(
                 )
             }
         } else {
-            items(filteredChannels, key = { "channel_tab_${it.jid}" }) { ch ->
+            items(filteredChannels, key = { "channel_tab_${it.jid}" }, contentType = { "channel_row" }) { ch ->
                 val isSelected = ch.jid == singleSelectedChatJid || ch.jid in selectedChatJids
                 ChannelListRow(
                     channel = ch,
@@ -5522,7 +5536,7 @@ private fun UpdatesStatusTab(
     val filteredChannels = remember(channels, searchQuery) {
         filterChannelsByQuery(channels, searchQuery)
     }
-    val iosCircleBg = if (colors.isDark) colors.pillInactiveBg else Color(0xFFEBEBF0)
+    val iosCircleBg = if (colors.isDark) colors.pillInactiveBg else WuppGlassTokens.ClassicCircleLight
 
     pendingMuteTarget?.let { (targetSenderJid, targetName, currentlyMuted) ->
         AlertDialog(
@@ -5716,7 +5730,7 @@ private fun UpdatesStatusTab(
                                         Modifier
                                     }
                                 )
-                                .background(Color(0xFF4A2531)),
+                                .background(WuppGlassTokens.StatusRing),
                             contentAlignment = Alignment.Center
                         ) {
                             if (ownJid.isNotBlank() && !ownAvatarPath.isNullOrBlank()) {
@@ -5730,7 +5744,7 @@ private fun UpdatesStatusTab(
                                 Icon(
                                     imageVector = Icons.Rounded.Person,
                                     contentDescription = null,
-                                    tint = Color(0xFFF48FB1),
+                                    tint = WuppGlassTokens.StatusRingTint,
                                     modifier = Modifier.size(28.dp)
                                 )
                             }
@@ -5801,7 +5815,7 @@ private fun UpdatesStatusTab(
                     )
                 }
             } else {
-                items(groupedStatuses, key = { "status_vert_${it.senderKey}" }) { summary ->
+                items(groupedStatuses, key = { "status_vert_${it.senderKey}" }, contentType = { "status_vertical" }) { summary ->
                     val st = summary.representativeStatus
                     val senderChat = resolveStatusSenderChat(st.senderJid, chatsByJid, chatsByUser, lidToPn)
                     val norm = normalizeStatusSenderJid(st.senderJid)
@@ -5946,7 +5960,7 @@ private fun UpdatesStatusTab(
                             videoRunning = cardVideosRunning
                         )
                     }
-                    items(groupedStatuses, key = { "status_card_${it.senderKey}" }) { summary ->
+                    items(groupedStatuses, key = { "status_card_${it.senderKey}" }, contentType = { "status_card" }) { summary ->
                         val st = summary.representativeStatus
                         val senderChat = resolveStatusSenderChat(st.senderJid, chatsByJid, chatsByUser, lidToPn)
                         val norm = normalizeStatusSenderJid(st.senderJid)
@@ -5992,7 +6006,7 @@ private fun UpdatesStatusTab(
                     )
                 }
             } else {
-                items(filteredChannels, key = { "channel_${it.jid}" }) { ch ->
+                items(filteredChannels, key = { "channel_${it.jid}" }, contentType = { "channel_row" }) { ch ->
                     val isSelected = ch.jid == singleSelectedChatJid || ch.jid in selectedChatJids
                     ChannelListRow(
                         channel = ch,
@@ -6026,7 +6040,7 @@ private fun AddStatusStoryCard(
             .width(100.dp)
             .height(162.dp)
             .clip(RoundedCornerShape(WuppRadius.XLarge))
-            .background(if (latestOwnStatus != null) Color(0xFF1A3438) else colors.elevatedBar)
+            .background(if (latestOwnStatus != null) WuppGlassTokens.StatusMineBg else colors.elevatedBar)
             .border(
                 width = if (latestOwnStatus != null) 1.dp else 0.5.dp,
                 color = if (latestOwnStatus != null) colors.brightGreen.copy(alpha = 0.65f) else colors.textSecondary.copy(alpha = 0.16f),
@@ -6104,7 +6118,7 @@ private fun AddStatusStoryCard(
                             Modifier
                         }
                     )
-                    .background(Color(0xFF4A2531)),
+                    .background(WuppGlassTokens.StatusRing),
                 contentAlignment = Alignment.Center
             ) {
                 if (ownJid.isNotBlank() && !ownAvatarPath.isNullOrBlank()) {
@@ -6118,7 +6132,7 @@ private fun AddStatusStoryCard(
                     Icon(
                         imageVector = Icons.Rounded.Person,
                         contentDescription = null,
-                        tint = Color(0xFFF48FB1),
+                        tint = WuppGlassTokens.StatusRingTint,
                         modifier = Modifier.size(if (latestOwnStatus != null) 22.dp else 32.dp)
                     )
                 }
@@ -6156,14 +6170,14 @@ private fun AddStatusStoryCard(
                         includeSeconds = LocalWuppShowSeconds.current,
                         use24Hour = LocalWuppUse24Hour.current
                     ),
-                    color = Color(0xFFFF6B6B),
+                    color = WuppGlassTokens.StoryError,
                     fontSize = WuppTextSize.Micro,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .background(Color(0xB344181A), RoundedCornerShape(WuppRadius.XSmall))
+                        .background(WuppGlassTokens.StoryErrorBg, RoundedCornerShape(WuppRadius.XSmall))
                         .padding(horizontal = 4.dp, vertical = 1.dp)
                 )
             }
@@ -6506,7 +6520,7 @@ private fun StatusStoryCard(
             .width(100.dp)
             .height(162.dp)
             .clip(RoundedCornerShape(WuppRadius.XLarge))
-            .background(Color(0xFF1A3438))
+            .background(WuppGlassTokens.StatusMineBg)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
         if (cardImage != null) {
@@ -6603,14 +6617,14 @@ private fun StatusStoryCard(
                         includeSeconds = LocalWuppShowSeconds.current,
                         use24Hour = LocalWuppUse24Hour.current
                     ),
-                    color = Color(0xFFFF6B6B),
+                    color = WuppGlassTokens.StoryError,
                     fontSize = WuppTextSize.Micro,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .background(Color(0xB344181A), RoundedCornerShape(WuppRadius.XSmall))
+                        .background(WuppGlassTokens.StoryErrorBg, RoundedCornerShape(WuppRadius.XSmall))
                         .padding(horizontal = 4.dp, vertical = 1.dp)
                 )
             }
@@ -7022,7 +7036,7 @@ private fun CommunitiesTab(
                 )
             }
 
-            items(visibleChildren, key = { "comm_${parentJid}_sub_${it.jid}" }) { sub ->
+            items(visibleChildren, key = { "comm_${parentJid}_sub_${it.jid}" }, contentType = { "community_child" }) { sub ->
                 val isSelected = sub.jid == singleSelectedChatJid || sub.jid in selectedChatJids
                 CommunityGroupRow(
                     chat = sub,
@@ -7089,7 +7103,7 @@ private fun CommunitiesTab(
                     modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 6.dp)
                 )
             }
-            items(standaloneGroups, key = { "standalone_${it.jid}" }) { g ->
+            items(standaloneGroups, key = { "standalone_${it.jid}" }, contentType = { "group_row" }) { g ->
                 val isSelected = g.jid == singleSelectedChatJid || g.jid in selectedChatJids
                 CommunityGroupRow(
                     chat = g,
@@ -10554,7 +10568,7 @@ private fun SelectContactPage(
                         )
                     }
                 }
-                items(filtered, key = { it.jid }) { c ->
+                items(filtered, key = { it.jid }, contentType = { "chat_pick_row" }) { c ->
                     SelectContactPersonRow(
                         chat = c,
                         subtitle = c.aboutText,

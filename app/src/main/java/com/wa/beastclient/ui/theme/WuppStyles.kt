@@ -59,6 +59,8 @@ fun WuppThemeMode.look(): WuppThemeLook = when (this) {
     WuppThemeMode.PAPER_INK -> WuppThemeLook(WuppIconPack.THREAD, WuppTickStyle.THREAD, WuppBubbleStyle.OUTLINE)
     WuppThemeMode.GLACIER -> WuppThemeLook(WuppIconPack.OUTLINE, WuppTickStyle.RINGS, WuppBubbleStyle.ROUND)
     WuppThemeMode.EMBER -> WuppThemeLook(WuppIconPack.CLASSIC, WuppTickStyle.BARS, WuppBubbleStyle.STACK)
+    WuppThemeMode.SILVER_CHROME -> WuppThemeLook(WuppIconPack.SHARP, WuppTickStyle.RINGS, WuppBubbleStyle.ROUND)
+    WuppThemeMode.PLATINUM_CHROME -> WuppThemeLook(WuppIconPack.DUOTONE, WuppTickStyle.THREAD, WuppBubbleStyle.CLASSIC)
 }
 
 /** Resolves Auto choices against [theme]; explicit picks are kept. */

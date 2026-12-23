@@ -208,6 +208,14 @@ open class MainActivity : FragmentActivity() {
         )
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        com.wa.beastclient.ui.theme.applyHighRefreshRate(
+            this,
+            StealthMatrixManager.config.value.highRefreshRate
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         com.wa.beastclient.core.perf.FrameJankMonitor.attach(this)

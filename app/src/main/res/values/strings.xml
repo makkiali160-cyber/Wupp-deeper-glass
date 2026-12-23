@@ -1666,6 +1666,10 @@
     <string name="wupp_theme_mode_glacier_tagline">Arctic frost slate &amp; ice cyan</string>
     <string name="wupp_theme_mode_ember_label">Crimson Ember</string>
     <string name="wupp_theme_mode_ember_tagline">Warm charcoal &amp; glowing ember orange</string>
+    <string name="wupp_theme_mode_silver_chrome_label">Silver / Chrome</string>
+    <string name="wupp_theme_mode_silver_chrome_tagline">Smoked obsidian glass &amp; brushed chrome</string>
+    <string name="wupp_theme_mode_platinum_chrome_label">Platinum Chrome</string>
+    <string name="wupp_theme_mode_platinum_chrome_tagline">Frosted platinum &amp; slate chrome</string>
     <string name="wupp_theme_mode_amoled_label" translatable="false">AMOLED</string>
     <!-- WuppFontStyle labels -->
     <string name="wupp_font_style_robo_clean_label">Clean Sans</string>

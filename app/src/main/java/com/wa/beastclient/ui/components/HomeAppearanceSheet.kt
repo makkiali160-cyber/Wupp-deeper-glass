@@ -93,6 +93,10 @@ import com.wa.beastclient.domain.appearance.HomeSurfaceTone
 import com.wa.beastclient.domain.appearance.moveSectionInOrder
 import com.wa.beastclient.ui.theme.LocalWaColors
 import com.wa.beastclient.ui.theme.LocalWuppDynamicColors
+import com.wa.beastclient.ui.theme.WuppGlassTokens
+import com.wa.beastclient.ui.theme.WuppSilverTokens
+import com.wa.beastclient.ui.theme.WuppThemeMode
+import com.wa.beastclient.ui.theme.silverChromeRimBrush
 import com.wa.beastclient.ui.theme.contrastingContentColor
 import com.wa.beastclient.ui.theme.resolveEffectiveHomeAccent
 import com.wa.beastclient.ui.theme.WuppTextSize
@@ -294,14 +298,21 @@ fun HomeAppearanceSheet(
 private fun HomeAppearanceLivePreview(cfg: HomeAppearanceConfig) {
     val colors = LocalWaColors.current
     val accent = resolveEffectiveHomeAccent(colors, LocalWuppDynamicColors.current, cfg.accentStyle)
+    val isSilver = colors.themeMode == WuppThemeMode.SILVER_CHROME
+    val previewShape = remember { RoundedCornerShape(WuppRadius.XXLarge) }
     val previewSurface = when (cfg.surfaceTone) {
-        HomeSurfaceTone.OLED_PURE -> if (colors.isDark) Color(0xFF000000) else colors.appSurface
-        HomeSurfaceTone.ELEVATED_CARDS -> if (colors.isDark) Color(0xFF14181F) else Color(0xFFF6F7FA)
+        HomeSurfaceTone.OLED_PURE -> if (colors.isDark) Color.Black else colors.appSurface
+        HomeSurfaceTone.ELEVATED_CARDS -> when {
+            isSilver -> WuppSilverTokens.SmokedGlassTint
+            colors.themeMode == WuppThemeMode.PLATINUM_CHROME -> WuppSilverTokens.PlatinumSurface
+            colors.isDark -> WuppGlassTokens.PreviewElevatedDark
+            else -> WuppGlassTokens.PreviewElevatedLight
+        }
         HomeSurfaceTone.ADAPTIVE -> colors.appSurface
         HomeSurfaceTone.GRADIENT -> colors.appSurface
     }
     val rowBg = if (cfg.surfaceTone == HomeSurfaceTone.ELEVATED_CARDS) {
-        if (colors.isDark) Color(0xFF1C222B) else Color.White
+        if (colors.isDark) WuppGlassTokens.PreviewNestedDark else Color.White
     } else {
         Color.Transparent
     }
@@ -309,9 +320,15 @@ private fun HomeAppearanceLivePreview(cfg: HomeAppearanceConfig) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(WuppRadius.XXLarge))
+            .clip(previewShape)
             .background(previewSurface)
-            .border(1.dp, colors.divider, RoundedCornerShape(WuppRadius.XXLarge))
+            .then(
+                if (isSilver) {
+                    Modifier.border(0.65.dp, silverChromeRimBrush(), previewShape)
+                } else {
+                    Modifier.border(1.dp, colors.divider, previewShape)
+                }
+            )
             .padding(12.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

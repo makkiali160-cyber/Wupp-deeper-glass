@@ -69,6 +69,8 @@ import com.wa.beastclient.core.service.WuppStorageStats
 import com.wa.beastclient.data.db.ChatEntity
 import com.wa.beastclient.ui.screens.ContactAvatar
 import com.wa.beastclient.ui.theme.LocalWaColors
+import com.wa.beastclient.ui.theme.WuppGlassTokens
+import com.wa.beastclient.ui.theme.WuppSilverTokens
 import kotlinx.coroutines.launch
 import java.util.Locale
 import com.wa.beastclient.ui.theme.WuppTextSize
@@ -122,9 +124,10 @@ fun SettingsProfileHeaderCard(
     val colors = LocalWaColors.current
     val isClassic = com.wa.beastclient.ui.theme.LocalWuppClassicUi.current
     val pillBg = when {
-        isClassic -> if (colors.isDark) Color(0xFF1F2227) else Color(0xFFE9E9EE)
-        colors.isDark -> Color(0xFF12151A).copy(alpha = 0.72f)
-        else -> Color(0xFFF6F8FB).copy(alpha = 0.84f)
+        isClassic -> if (colors.isDark) WuppGlassTokens.ClassicCardDark else WuppGlassTokens.ClassicCardLight
+        colors.themeMode == com.wa.beastclient.ui.theme.WuppThemeMode.SILVER_CHROME -> WuppSilverTokens.SmokedGlassTint.copy(alpha = 0.72f)
+        colors.isDark -> WuppGlassTokens.CardTintDark.copy(alpha = 0.72f)
+        else -> WuppGlassTokens.CardTintLight.copy(alpha = 0.84f)
     }
     val pillRim = if (isClassic) Modifier else Modifier.border(
         width = 0.65.dp,
@@ -331,7 +334,7 @@ fun ProfileEditorDialog(
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.brightGreen,
-                    contentColor = Color(0xFF072B17)
+                    contentColor = WuppGlassTokens.OnBrightToggle
                 )
             ) {
                 Text(if (saving) appString(R.string.whats_app_settings_saving) else appString(R.string.common_save), fontWeight = FontWeight.Bold)
@@ -974,7 +977,7 @@ fun StorageUsageDialog(
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.brightGreen,
-                    contentColor = Color(0xFF072B17)
+                    contentColor = WuppGlassTokens.OnBrightToggle
                 )
             ) {
                 Icon(Icons.Rounded.CleaningServices, null, modifier = Modifier.size(16.dp))
