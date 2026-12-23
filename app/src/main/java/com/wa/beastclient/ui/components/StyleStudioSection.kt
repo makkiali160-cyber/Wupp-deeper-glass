@@ -53,7 +53,6 @@ import com.wa.beastclient.ui.theme.WuppBubbleStyle
 import com.wa.beastclient.ui.theme.WuppRadius
 import com.wa.beastclient.ui.theme.WuppTextSize
 import com.wa.beastclient.ui.theme.WuppTickStyle
-import com.wa.beastclient.ui.theme.WuppThemeMode
 import com.wa.beastclient.ui.theme.look
 
 private val PreviewIcons = listOf(
