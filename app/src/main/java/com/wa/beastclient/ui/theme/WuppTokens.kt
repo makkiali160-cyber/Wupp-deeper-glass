@@ -141,6 +141,9 @@ object WuppGlassTokens {
     const val CardRimTopAlpha = 0.20f
     const val CardRimMidAlpha = 0.08f
     const val CardRimBottomAlpha = 0.04f
+    const val CardRimLightTopAlpha = 0.85f
+    const val CardRimLightMidAlpha = 0.45f
+    const val CardRimLightBottomAlpha = 0.06f
     const val DividerOnDarkLightAlpha = 0.08f
     const val HighlightBorderDarkAlpha = 0.14f
     const val HighlightBorderLightAlpha = 0.48f

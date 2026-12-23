@@ -349,8 +349,11 @@ import com.wa.beastclient.ui.components.StickerStudioDialog
 import com.wa.beastclient.ui.components.ThemeSelectorGrid
 import com.wa.beastclient.ui.components.WallpaperPickerDialog
 import com.wa.beastclient.ui.components.LocalWuppSettingsBackdropState
+import com.wa.beastclient.ui.components.WuppCardSegment
 import com.wa.beastclient.ui.components.WuppGlassCard
 import com.wa.beastclient.ui.components.WuppGlassNavBar
+import com.wa.beastclient.ui.components.WuppSegmentedCard
+import com.wa.beastclient.ui.components.wuppSegmentPosition
 import com.wa.beastclient.ui.components.horizontalScrollEdgeFade
 import com.wa.beastclient.ui.components.WuppGlassTopBar
 import com.wa.beastclient.ui.components.describeChatWallpaper
@@ -3403,6 +3406,7 @@ private fun CallsTab(
             }
         }
         val groupedLogs = remember(displayedLogs) { groupCallLogs(displayedLogs) }
+        val callDayLabels = groupedLogs.map { callLogDayLabel(it.head.timestamp) }
         val callsScope = rememberCoroutineScope()
 
         LazyColumn(
@@ -3534,9 +3538,18 @@ private fun CallsTab(
             } else {
                 groupedLogs.forEachIndexed { index, group ->
                     val log = group.head
-                    val dayLabel = callLogDayLabel(log.timestamp)
-                    val previousDay = groupedLogs.getOrNull(index - 1)?.let { callLogDayLabel(it.head.timestamp) }
-                    if (dayLabel != previousDay) {
+                    val dayLabel = callDayLabels[index]
+                    val previousDay = callDayLabels.getOrNull(index - 1)
+                    val nextDay = callDayLabels.getOrNull(index + 1)
+                    val firstInDay = dayLabel != previousDay
+                    val lastInDay = dayLabel != nextDay
+                    val segment = when {
+                        firstInDay && lastInDay -> WuppCardSegment.SINGLE
+                        firstInDay -> WuppCardSegment.TOP
+                        lastInDay -> WuppCardSegment.BOTTOM
+                        else -> WuppCardSegment.MIDDLE
+                    }
+                    if (firstInDay) {
                         item(key = "call_day_${log.id}") { CallLogDayHeader(dayLabel) }
                     }
                     item(key = "call_log_${log.id}") {
@@ -3547,21 +3560,23 @@ private fun CallsTab(
                             ?: contactMatch?.name?.ifBlank { null }
                             ?: log.senderName.ifBlank { bare }
                         val avatarPath = chatMatch?.avatarPath?.takeIf { it.isNotBlank() } ?: contactMatch?.avatarPath
-                        CallLogRow(
-                            group = group,
-                            displayName = displayName,
-                            timeText = formatMessageClock(log.timestamp, includeSeconds = showSeconds, use24Hour = use24Hour),
-                            avatar = {
-                                ContactAvatar(
-                                    jid = log.chatJid,
-                                    avatarPath = avatarPath,
-                                    isGroup = log.chatJid.endsWith("@g.us"),
-                                    size = 44.dp
-                                )
-                            },
-                            onOpen = { onOpenChat(log.chatJid) },
-                            onCallBack = { isVideo -> onStartCall(log.chatJid, displayName, avatarPath, isVideo) }
-                        )
+                        WuppSegmentedCard(position = segment) {
+                            CallLogRow(
+                                group = group,
+                                displayName = displayName,
+                                timeText = formatMessageClock(log.timestamp, includeSeconds = showSeconds, use24Hour = use24Hour),
+                                avatar = {
+                                    ContactAvatar(
+                                        jid = log.chatJid,
+                                        avatarPath = avatarPath,
+                                        isGroup = log.chatJid.endsWith("@g.us"),
+                                        size = 44.dp
+                                    )
+                                },
+                                onOpen = { onOpenChat(log.chatJid) },
+                                onCallBack = { isVideo -> onStartCall(log.chatJid, displayName, avatarPath, isVideo) }
+                            )
+                        }
                     }
                 }
             }
@@ -3582,11 +3597,17 @@ private fun CallsTab(
                     )
                 }
 
-                items(items = callableContacts, key = { "call_contact_${it.jid}" }, contentType = { "call_contact" }) { peer ->
+                items(
+                    count = callableContacts.size,
+                    key = { "call_contact_${callableContacts[it].jid}" },
+                    contentType = { "call_contact" }
+                ) { index ->
+                    val peer = callableContacts[index]
                     val displayName = peer.name.ifBlank { peer.jid.substringBefore("@") }
                     val subtitle = peer.aboutText.ifBlank {
                         peer.jid.substringBefore("@").substringBefore(":")
                     }
+                    WuppSegmentedCard(position = wuppSegmentPosition(index, callableContacts.size)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -3656,6 +3677,7 @@ private fun CallsTab(
                                 )
                             }
                         }
+                    }
                     }
                 }
             }
@@ -3981,7 +4003,7 @@ private fun ChatsTabContent(
                     )
                 } else Modifier
             ),
-        contentPadding = PaddingValues(bottom = bottomPadding)
+        contentPadding = PaddingValues(bottom = bottomPadding + 16.dp)
     ) {
         // 14-Day Primary Heartbeat countdown warning banner (>= 10 days elapsed)
         if (heartbeat.isWarningActive) {
@@ -4393,9 +4415,15 @@ private fun ChatsTabContent(
                 }
             }
         } else {
-            items(chats, key = { it.jid }, contentType = { "chat_row" }) { chat ->
+            items(
+                count = chats.size,
+                key = { chats[it].jid },
+                contentType = { "chat_row" }
+            ) { index ->
+                val chat = chats[index]
                 // A chat that gets a new message glides to the top (placement only, no fade-in, Part C2.7).
-                Column(
+                WuppSegmentedCard(
+                    position = wuppSegmentPosition(index, chats.size),
                     modifier = Modifier.then(
                         if (reducedMotion) Modifier
                         else Modifier.animateItem(
@@ -4420,13 +4448,6 @@ private fun ChatsTabContent(
                         onRowLongClick = { onChatLongClick(chat) },
                         onBoundsChanged = { rect -> onRowBoundsChanged(chat.jid, rect) }
                     )
-                    if (homeAppearance.showRowDividers) {
-                        HorizontalDivider(
-                            color = colors.divider.copy(alpha = 0.65f),
-                            thickness = 0.5.dp,
-                            modifier = Modifier.padding(start = (homeAppearance.avatarSizeDp + 26).dp, end = 16.dp)
-                        )
-                    }
                 }
             }
         }
@@ -4793,10 +4814,16 @@ private fun ArchivedChatsContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .navigationBarsPadding(),
-                contentPadding = PaddingValues(bottom = bottomPadding)
+                contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding + 16.dp)
             ) {
-                items(chats, key = { "archived_${it.jid}" }, contentType = { "chat_row" }) { chat ->
-                    Column(
+                items(
+                    count = chats.size,
+                    key = { "archived_${chats[it].jid}" },
+                    contentType = { "chat_row" }
+                ) { index ->
+                    val chat = chats[index]
+                    WuppSegmentedCard(
+                        position = wuppSegmentPosition(index, chats.size),
                         modifier = Modifier.then(
                             if (reducedMotion) Modifier
                             else Modifier.animateItem(
@@ -4821,13 +4848,6 @@ private fun ArchivedChatsContent(
                             onRowLongClick = { onChatLongClick(chat) },
                             onBoundsChanged = { rect -> onRowBoundsChanged(chat.jid, rect) }
                         )
-                        if (homeAppearance.showRowDividers) {
-                            HorizontalDivider(
-                                color = colors.divider.copy(alpha = 0.65f),
-                                thickness = 0.5.dp,
-                                modifier = Modifier.padding(start = (homeAppearance.avatarSizeDp + 26).dp, end = 16.dp)
-                            )
-                        }
                     }
                 }
             }
@@ -5423,15 +5443,22 @@ private fun ChannelsTabContent(
                 )
             }
         } else {
-            items(filteredChannels, key = { "channel_tab_${it.jid}" }, contentType = { "channel_row" }) { ch ->
+            items(
+                count = filteredChannels.size,
+                key = { "channel_tab_${filteredChannels[it].jid}" },
+                contentType = { "channel_row" }
+            ) { index ->
+                val ch = filteredChannels[index]
                 val isSelected = ch.jid == singleSelectedChatJid || ch.jid in selectedChatJids
-                ChannelListRow(
-                    channel = ch,
-                    selected = isSelected,
-                    onClick = { onOpenChannel(ch) },
-                    onLongClick = { onChannelLongClick(ch) },
-                    onBoundsChanged = { rect -> onRowBoundsChanged(ch.jid, rect) }
-                )
+                WuppSegmentedCard(position = wuppSegmentPosition(index, filteredChannels.size)) {
+                    ChannelListRow(
+                        channel = ch,
+                        selected = isSelected,
+                        onClick = { onOpenChannel(ch) },
+                        onLongClick = { onChannelLongClick(ch) },
+                        onBoundsChanged = { rect -> onRowBoundsChanged(ch.jid, rect) }
+                    )
+                }
             }
         }
     }
@@ -5703,6 +5730,9 @@ private fun UpdatesStatusTab(
 
         if (verticalStatusLayout) {
             item(key = "updates_my_status_vertical") {
+                WuppSegmentedCard(
+                    position = if (groupedStatuses.isEmpty()) WuppCardSegment.SINGLE else WuppCardSegment.TOP
+                ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -5804,6 +5834,7 @@ private fun UpdatesStatusTab(
                         )
                     }
                 }
+                }
             }
             if (groupedStatuses.isEmpty()) {
                 item(key = "updates_status_empty_vertical") {
@@ -5815,7 +5846,12 @@ private fun UpdatesStatusTab(
                     )
                 }
             } else {
-                items(groupedStatuses, key = { "status_vert_${it.senderKey}" }, contentType = { "status_vertical" }) { summary ->
+                items(
+                    count = groupedStatuses.size,
+                    key = { "status_vert_${groupedStatuses[it].senderKey}" },
+                    contentType = { "status_vertical" }
+                ) { index ->
+                    val summary = groupedStatuses[index]
                     val st = summary.representativeStatus
                     val senderChat = resolveStatusSenderChat(st.senderJid, chatsByJid, chatsByUser, lidToPn)
                     val norm = normalizeStatusSenderJid(st.senderJid)
@@ -5827,6 +5863,7 @@ private fun UpdatesStatusTab(
                         summary.hasUnviewed -> colors.brightGreen
                         else -> colors.textSecondary.copy(alpha = 0.55f)
                     }
+                    WuppSegmentedCard(position = wuppSegmentPosition(index + 1, groupedStatuses.size + 1)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -5901,6 +5938,7 @@ private fun UpdatesStatusTab(
                             )
                         }
                     }
+                    }
                 }
             }
         } else {
@@ -5944,9 +5982,11 @@ private fun UpdatesStatusTab(
                     }
                 }
                 val cardVideosRunning = !rowState.isScrollInProgress && !listState.isScrollInProgress
+                WuppSegmentedCard(position = WuppCardSegment.SINGLE) {
                 LazyRow(
                     state = rowState,
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     item(key = "add_status_card") {
@@ -5982,6 +6022,7 @@ private fun UpdatesStatusTab(
                         )
                     }
                 }
+                }
             }
         }
 
@@ -6006,15 +6047,22 @@ private fun UpdatesStatusTab(
                     )
                 }
             } else {
-                items(filteredChannels, key = { "channel_${it.jid}" }, contentType = { "channel_row" }) { ch ->
+                items(
+                    count = filteredChannels.size,
+                    key = { "channel_${filteredChannels[it].jid}" },
+                    contentType = { "channel_row" }
+                ) { index ->
+                    val ch = filteredChannels[index]
                     val isSelected = ch.jid == singleSelectedChatJid || ch.jid in selectedChatJids
-                    ChannelListRow(
-                        channel = ch,
-                        selected = isSelected,
-                        onClick = { onOpenChannel(ch) },
-                        onLongClick = { onChannelLongClick(ch) },
-                        onBoundsChanged = { rect -> onRowBoundsChanged(ch.jid, rect) }
-                    )
+                    WuppSegmentedCard(position = wuppSegmentPosition(index, filteredChannels.size)) {
+                        ChannelListRow(
+                            channel = ch,
+                            selected = isSelected,
+                            onClick = { onOpenChannel(ch) },
+                            onLongClick = { onChannelLongClick(ch) },
+                            onBoundsChanged = { rect -> onRowBoundsChanged(ch.jid, rect) }
+                        )
+                    }
                 }
             }
         }
@@ -6880,9 +6928,11 @@ private fun CommunitiesTab(
                     )
                 } else Modifier
             ),
-        contentPadding = PaddingValues(bottom = bottomPadding + 8.dp)
+        contentPadding = PaddingValues(bottom = bottomPadding + 16.dp)
     ) {
         item(key = "new_community_row") {
+            Column {
+            WuppSegmentedCard(position = WuppCardSegment.SINGLE) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -6930,16 +6980,14 @@ private fun CommunitiesTab(
                     fontSize = WuppTextSize.Title
                 )
             }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .background(colors.elevatedBar.copy(alpha = 0.45f))
-            )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            }
         }
 
         if (communityJids.isEmpty()) {
             item(key = "communities_empty") {
+                WuppSegmentedCard(position = WuppCardSegment.SINGLE) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -6974,6 +7022,7 @@ private fun CommunitiesTab(
                         fontSize = WuppTextSize.Body
                     )
                 }
+                }
             }
         }
 
@@ -6982,11 +7031,16 @@ private fun CommunitiesTab(
             val children = childrenByParent[parentJid].orEmpty()
             val isExpanded = parentJid in expandedCommunities
             val visibleChildren = if (isExpanded || children.size <= 3) children else children.take(3)
+            val hasMoreRow = children.size > 3
+            val communityRowCount = 1 + visibleChildren.size + if (hasMoreRow) 1 else 0
             val communityTitle = parentChat?.name?.takeIf {
                 it.isNotBlank() && it != parentJid && it != parentJid.substringBefore("@")
             } ?: appString(R.string.glass_chrome_community)
 
             item(key = "comm_header_$parentJid") {
+                WuppSegmentedCard(
+                    position = if (communityRowCount == 1) WuppCardSegment.SINGLE else WuppCardSegment.TOP
+                ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -7029,26 +7083,30 @@ private fun CommunitiesTab(
                         }
                     }
                 }
-                HorizontalDivider(
-                    modifier = Modifier.padding(start = 76.dp, end = 16.dp),
-                    thickness = 0.5.dp,
-                    color = colors.textSecondary.copy(alpha = 0.14f)
-                )
+                }
             }
 
-            items(visibleChildren, key = { "comm_${parentJid}_sub_${it.jid}" }, contentType = { "community_child" }) { sub ->
+            items(
+                count = visibleChildren.size,
+                key = { "comm_${parentJid}_sub_${visibleChildren[it].jid}" },
+                contentType = { "community_child" }
+            ) { index ->
+                val sub = visibleChildren[index]
                 val isSelected = sub.jid == singleSelectedChatJid || sub.jid in selectedChatJids
-                CommunityGroupRow(
-                    chat = sub,
-                    selected = isSelected,
-                    onClick = { onOpenGroup(sub) },
-                    onLongClick = { onGroupLongClick(sub) },
-                    onBoundsChanged = { rect -> onRowBoundsChanged(sub.jid, rect) }
-                )
+                WuppSegmentedCard(position = wuppSegmentPosition(index + 1, communityRowCount)) {
+                    CommunityGroupRow(
+                        chat = sub,
+                        selected = isSelected,
+                        onClick = { onOpenGroup(sub) },
+                        onLongClick = { onGroupLongClick(sub) },
+                        onBoundsChanged = { rect -> onRowBoundsChanged(sub.jid, rect) }
+                    )
+                }
             }
 
-            if (children.size > 3) {
+            if (hasMoreRow) {
                 item(key = "comm_more_$parentJid") {
+                    WuppSegmentedCard(position = wuppSegmentPosition(communityRowCount - 1, communityRowCount)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -7080,16 +7138,12 @@ private fun CommunitiesTab(
                             fontSize = WuppTextSize.BodyLarge
                         )
                     }
+                    }
                 }
             }
 
             item(key = "comm_sep_$parentJid") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .background(colors.elevatedBar.copy(alpha = 0.45f))
-                )
+                Spacer(modifier = Modifier.height(10.dp))
             }
         }
 
@@ -7103,15 +7157,22 @@ private fun CommunitiesTab(
                     modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 6.dp)
                 )
             }
-            items(standaloneGroups, key = { "standalone_${it.jid}" }, contentType = { "group_row" }) { g ->
+            items(
+                count = standaloneGroups.size,
+                key = { "standalone_${standaloneGroups[it].jid}" },
+                contentType = { "group_row" }
+            ) { index ->
+                val g = standaloneGroups[index]
                 val isSelected = g.jid == singleSelectedChatJid || g.jid in selectedChatJids
-                CommunityGroupRow(
-                    chat = g,
-                    selected = isSelected,
-                    onClick = { onOpenGroup(g) },
-                    onLongClick = { onGroupLongClick(g) },
-                    onBoundsChanged = { rect -> onRowBoundsChanged(g.jid, rect) }
-                )
+                WuppSegmentedCard(position = wuppSegmentPosition(index, standaloneGroups.size)) {
+                    CommunityGroupRow(
+                        chat = g,
+                        selected = isSelected,
+                        onClick = { onOpenGroup(g) },
+                        onLongClick = { onGroupLongClick(g) },
+                        onBoundsChanged = { rect -> onRowBoundsChanged(g.jid, rect) }
+                    )
+                }
             }
         }
     }
