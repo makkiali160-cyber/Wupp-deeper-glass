@@ -350,7 +350,9 @@ import com.wa.beastclient.ui.components.ThemeSelectorGrid
 import com.wa.beastclient.ui.components.WallpaperPickerDialog
 import com.wa.beastclient.ui.components.LocalWuppSettingsBackdropState
 import com.wa.beastclient.ui.components.WuppCardSegment
+import com.wa.beastclient.ui.components.WuppBackdropState
 import com.wa.beastclient.ui.components.WuppGlassCard
+import com.wa.beastclient.ui.components.WuppGlassContainer
 import com.wa.beastclient.ui.components.WuppGlassNavBar
 import com.wa.beastclient.ui.components.WuppSegmentedCard
 import com.wa.beastclient.ui.components.wuppSegmentPosition
@@ -1324,17 +1326,6 @@ fun HomeScreen(
                 }
                 else -> {
                 val isClassicTop = stealth.classicFlatLook
-                val iosCircleBg = when {
-                    isClassicTop -> if (colors.isDark) colors.pillInactiveBg else WuppGlassTokens.ClassicCircleLight
-                    colors.themeMode == WuppThemeMode.SILVER_CHROME -> WuppSilverTokens.SmokedGlassTint.copy(alpha = 0.72f)
-                    colors.isDark -> WuppGlassTokens.PreviewElevatedDark.copy(alpha = 0.72f)
-                    else -> WuppGlassTokens.CardTintLight.copy(alpha = 0.82f)
-                }
-                val iosCircleRim = if (isClassicTop) Modifier else Modifier.border(
-                    width = 0.65.dp,
-                    color = if (colors.isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.65f),
-                    shape = CircleShape
-                )
                 val showTopBarNewChat = homeAppearance.newChatButtonStyle == HomeNewChatStyle.TOP_BAR_ONLY ||
                     homeAppearance.newChatButtonStyle == HomeNewChatStyle.BOTH
                 Column(
@@ -1357,14 +1348,10 @@ fun HomeScreen(
                         Box(modifier = Modifier.align(Alignment.CenterStart)) {
                             // The Settings tab has no menu: theme and everything else live in Settings.
                             if (chromeTab != 3) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(iosCircleBg)
-                                        .then(iosCircleRim)
-                                        .clickable { overflowExpanded = true },
-                                    contentAlignment = Alignment.Center
+                                HomeTopGlassPill(
+                                    onClick = { overflowExpanded = true },
+                                    backdropState = backdropState,
+                                    classicMode = isClassicTop
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.MoreHoriz,
@@ -1461,14 +1448,10 @@ fun HomeScreen(
                             when (chromeTab) {
                                 0, 4 -> {
                                     if (stealth.metaAiButtonPlace == StealthMatrixManager.META_AI_BUTTON_TOP && bridgeStatus.isLoggedIn) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(34.dp)
-                                                .clip(CircleShape)
-                                                .background(iosCircleBg)
-                                                .then(iosCircleRim)
-                                                .clickable(onClick = openMetaAi),
-                                            contentAlignment = Alignment.Center
+                                        HomeTopGlassPill(
+                                            onClick = openMetaAi,
+                                            backdropState = backdropState,
+                                            classicMode = isClassicTop
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.AutoAwesome,
@@ -1479,14 +1462,10 @@ fun HomeScreen(
                                         }
                                     }
                                     if (!stealth.hideHomeCameraShortcut) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(34.dp)
-                                                .clip(CircleShape)
-                                                .background(iosCircleBg)
-                                                .then(iosCircleRim)
-                                                .clickable(onClick = openCameraToChat),
-                                            contentAlignment = Alignment.Center
+                                        HomeTopGlassPill(
+                                            onClick = openCameraToChat,
+                                            backdropState = backdropState,
+                                            classicMode = isClassicTop
                                         ) {
                                             Icon(
                                                 painter = painterResource(R.drawable.ic_camera_reply),
@@ -1497,36 +1476,27 @@ fun HomeScreen(
                                         }
                                     }
                                     if (showTopBarNewChat) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(34.dp)
-                                                .clip(CircleShape)
-                                                .background(homeAccent)
-                                                .combinedClickable(
-                                                    onClick = { showQuickContactPicker = true },
-                                                    onLongClick = openLockedChatsFromNewChat,
-                                                    onLongClickLabel = appString(R.string.home_open_locked_chats)
-                                                ),
-                                            contentAlignment = Alignment.Center
+                                        HomeTopGlassPill(
+                                            onClick = { showQuickContactPicker = true },
+                                            backdropState = backdropState,
+                                            classicMode = isClassicTop,
+                                            onLongClick = openLockedChatsFromNewChat,
+                                            onLongClickLabel = appString(R.string.home_open_locked_chats)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Add,
                                                 contentDescription = appString(R.string.home_new_chat),
-                                                tint = homeAccent.contrastingContentColor(),
+                                                tint = homeAccent,
                                                 modifier = Modifier.size(22.dp)
                                             )
                                         }
                                     }
                                 }
                                 5 -> {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .clip(CircleShape)
-                                            .background(iosCircleBg)
-                                            .then(iosCircleRim)
-                                            .clickable { showQuickContactPicker = true },
-                                        contentAlignment = Alignment.Center
+                                    HomeTopGlassPill(
+                                        onClick = { showQuickContactPicker = true },
+                                        backdropState = backdropState,
+                                        classicMode = isClassicTop
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Add,
@@ -1537,14 +1507,10 @@ fun HomeScreen(
                                     }
                                 }
                                 3 -> {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .clip(CircleShape)
-                                            .background(iosCircleBg)
-                                            .then(iosCircleRim)
-                                            .clickable { showAccountSwitcherSheet = true },
-                                        contentAlignment = Alignment.Center
+                                    HomeTopGlassPill(
+                                        onClick = { showAccountSwitcherSheet = true },
+                                        backdropState = backdropState,
+                                        classicMode = isClassicTop
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Add,
@@ -1553,14 +1519,10 @@ fun HomeScreen(
                                             modifier = Modifier.size(20.dp)
                                         )
                                     }
-                                    Box(
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .clip(CircleShape)
-                                            .background(iosCircleBg)
-                                            .then(iosCircleRim)
-                                            .clickable { editProfileRequestNonce++ },
-                                        contentAlignment = Alignment.Center
+                                    HomeTopGlassPill(
+                                        onClick = { editProfileRequestNonce++ },
+                                        backdropState = backdropState,
+                                        classicMode = isClassicTop
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Edit,
@@ -3183,6 +3145,45 @@ private const val HOME_WALLPAPER_SURFACE_ALPHA = 0.55f
 private const val HOME_IDLE_PREWARM_DELAY_MS = 1_500L
 
 @Composable
+private fun HomeTopGlassPill(
+    onClick: () -> Unit,
+    backdropState: WuppBackdropState?,
+    classicMode: Boolean,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
+    size: Dp = 34.dp,
+    content: @Composable BoxScope.() -> Unit
+) {
+    WuppGlassContainer(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .then(
+                if (onLongClick != null) {
+                    Modifier.combinedClickable(
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                        onLongClickLabel = onLongClickLabel
+                    )
+                } else {
+                    Modifier.clickable(onClick = onClick)
+                }
+            ),
+        shape = CircleShape,
+        elevation = 10.dp,
+        backdropState = backdropState,
+        blurRadius = WuppGlassTokens.LiquidChromeBlurDp.dp,
+        refractionHeight = WuppGlassTokens.LiquidRefractionHeightDp.dp,
+        refractionAmount = WuppGlassTokens.LiquidRefractionAmountDp.dp,
+        chromaticAberration = true,
+        classicMode = classicMode,
+        contentAlignment = Alignment.Center,
+        content = content
+    )
+}
+
+@Composable
 internal fun IosInlineSearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
@@ -3191,40 +3192,28 @@ internal fun IosInlineSearchBar(
 ) {
     val colors = LocalWaColors.current
     val isClassicUi = LocalWuppClassicUi.current
-    val wallpaperOn = LocalHomeWallpaperOn.current
-    val fill = when {
-        isClassicUi -> {
-            val solidFill = if (colors.isDark) colors.pillInactiveBg else WuppGlassTokens.ClassicCircleLight
-            if (wallpaperOn) solidFill.copy(alpha = HOME_WALLPAPER_SURFACE_ALPHA) else solidFill
-        }
-        colors.themeMode == WuppThemeMode.SILVER_CHROME -> WuppSilverTokens.SmokedGlassTint.copy(alpha = if (wallpaperOn) 0.56f else 0.76f)
-        colors.themeMode == WuppThemeMode.PLATINUM_CHROME -> WuppSilverTokens.PlatinumSurface.copy(alpha = if (wallpaperOn) 0.68f else 0.86f)
-        colors.isDark -> WuppGlassTokens.CardTintDark.copy(alpha = if (wallpaperOn) 0.56f else 0.76f)
-        else -> WuppGlassTokens.CardTintLight.copy(alpha = if (wallpaperOn) 0.68f else 0.86f)
-    }
-    val rimBrush = remember(colors.isDark) {
-        Brush.verticalGradient(
-            if (colors.isDark) {
-                listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.06f))
-            } else {
-                listOf(Color.White.copy(alpha = 0.80f), Color.Black.copy(alpha = 0.06f))
-            }
-        )
-    }
-    val rimModifier = if (isClassicUi) Modifier else Modifier.border(
-        width = 0.65.dp,
-        brush = rimBrush,
-        shape = CircleShape
-    )
-    Row(
+    // Search sits inside the recorded Home pager, so it samples the wallpaper-only backdrop to
+    // avoid sampling its own layer.
+    val searchBackdrop = LocalWuppSettingsBackdropState.current
+    WuppGlassContainer(
         modifier = modifier
             .fillMaxWidth()
             // WhatsApp's bar: 48 dp tall, fully round, 12 dp from the screen edges.
             .padding(horizontal = 12.dp, vertical = 6.dp)
-            .height(48.dp)
-            .clip(CircleShape)
-            .background(fill)
-            .then(rimModifier)
+            .height(48.dp),
+        colors = colors,
+        shape = CircleShape,
+        elevation = 10.dp,
+        backdropState = searchBackdrop,
+        blurRadius = WuppGlassTokens.LiquidChromeBlurDp.dp,
+        refractionHeight = WuppGlassTokens.LiquidRefractionHeightDp.dp,
+        refractionAmount = WuppGlassTokens.LiquidRefractionAmountDp.dp,
+        chromaticAberration = true,
+        classicMode = isClassicUi
+    ) {
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -3270,6 +3259,7 @@ internal fun IosInlineSearchBar(
                 )
             }
         }
+    }
     }
 }
 

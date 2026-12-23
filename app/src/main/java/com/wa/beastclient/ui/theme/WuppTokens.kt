@@ -148,6 +148,48 @@ object WuppGlassTokens {
     const val HighlightBorderDarkAlpha = 0.14f
     const val HighlightBorderLightAlpha = 0.48f
     const val AccentRimAlpha = 0.28f
+
+    // Clear optical "liquid droplet" floating chrome (nav capsule, pills, search bar, popups).
+    const val LiquidChromeSaturation = 1.45f
+    const val LiquidChromeBlurDp = 3f
+    const val LiquidRefractionHeightDp = 12f
+    const val LiquidRefractionAmountDp = 24f
+    const val NavRefractionHeightDp = 20f
+    const val NavRefractionAmountDp = 38f
+    const val LiquidLensMaxHeightFraction = 0.42f
+    const val LiquidLensMaxAmountFraction = 0.78f
+    const val LiquidSurfaceAlphaDark = 0.16f
+    const val LiquidSurfaceAlphaLight = 0.14f
+    const val NavPillSurfaceAlphaDark = 0.16f
+    const val NavPillSurfaceAlphaLight = 0.12f
+    const val PopupSurfaceAlphaDark = 0.14f
+    const val PopupSurfaceAlphaLight = 0.12f
+    const val PopupDenseSurfaceAlphaDark = 0.16f
+    const val PopupDenseSurfaceAlphaLight = 0.14f
+    const val GlassHighlightAlphaDark = 0.72f
+    const val GlassHighlightAlphaLight = 0.95f
+    const val GlassShadowAlphaDark = 0.42f
+    const val GlassShadowAlphaLight = 0.18f
+    const val GlassInnerShadowAlphaDark = 0.22f
+    const val GlassInnerShadowAlphaLight = 0.09f
+    const val GlassBottomRimAlphaDark = 0.30f
+    const val GlassBottomRimAlphaLight = 0.55f
+    const val NavHighlightAlphaDark = 0.74f
+    const val NavHighlightAlphaLight = 0.95f
+    const val NavShadowAlphaDark = 0.44f
+    const val NavShadowAlphaLight = 0.18f
+    const val NavInnerShadowAlphaDark = 0.24f
+    const val NavInnerShadowAlphaLight = 0.10f
+    const val NavBottomRimAlphaDark = 0.34f
+    const val NavBottomRimAlphaLight = 0.55f
+    const val NavLabelShadowAlphaDark = 0.45f
+    const val NavLabelShadowAlphaLight = 0.55f
+    const val ActivePillSurfaceAlphaDark = 0.22f
+    const val ActivePillSurfaceAlphaLight = 0.24f
+    const val ActivePillSheenAlpha = 0.12f
+    const val ActivePillHighlightAlpha = 0.55f
+    const val ActivePillInnerShadowAlphaDark = 0.20f
+    const val ActivePillInnerShadowAlphaLight = 0.08f
 }
 
 /** Fallback colors for contact and group avatars on Home. Same in every theme. */

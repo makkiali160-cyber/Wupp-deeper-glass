@@ -306,12 +306,13 @@ internal fun FloatingChatSelectionMenuOverlay(
                         colors = colors,
                         elevation = 16.dp,
                         backdropState = backdropState,
-                        blurRadius = 18.dp,
-                        refractionHeight = 10.dp,
-                        refractionAmount = 20.dp,
+                        blurRadius = 10.dp,
+                        refractionHeight = 12.dp,
+                        refractionAmount = 24.dp,
+                        chromaticAberration = true,
                         surfaceTintOverride = popupGlassTint,
                         surfaceAlphaOverride = popupGlassAlpha,
-                        showHighlight = false,
+                        showHighlight = true,
                         classicMode = classicMode
                     ) {
                         val scrollState = rememberScrollState()

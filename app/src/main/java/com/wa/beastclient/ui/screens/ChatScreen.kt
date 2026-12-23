@@ -144,7 +144,6 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
@@ -3528,13 +3527,13 @@ fun ChatScreen(
                                     colors = colors,
                                     elevation = 14.dp,
                                     backdropState = wallpaperBackdropState,
-                                    blurRadius = 16.dp,
-                                    refractionHeight = 10.dp,
-                                    refractionAmount = 18.dp,
-                                    chromaticAberration = false,
+                                    blurRadius = 8.dp,
+                                    refractionHeight = 12.dp,
+                                    refractionAmount = 24.dp,
+                                    chromaticAberration = true,
                                     surfaceTintOverride = popupGlassTint,
                                     surfaceAlphaOverride = popupGlassAlpha,
-                                    showHighlight = false,
+                                    showHighlight = true,
                                     classicMode = stealthConfig.classicFlatLook,
                                     modifier = Modifier.onSizeChanged { reactionRowWidthPx = it.width }
                                 ) {
@@ -3635,12 +3634,13 @@ fun ChatScreen(
                                         colors = colors,
                                         elevation = 14.dp,
                                         backdropState = wallpaperBackdropState,
-                                        blurRadius = 16.dp,
-                                        refractionHeight = 10.dp,
-                                        refractionAmount = 18.dp,
+                                        blurRadius = 10.dp,
+                                        refractionHeight = 12.dp,
+                                        refractionAmount = 24.dp,
+                                        chromaticAberration = true,
                                         surfaceTintOverride = popupGlassTint,
                                         surfaceAlphaOverride = resolvePopupGlassAlpha(colors.isDark, liveBlur = hasLiveGlass, dense = true),
-                                        showHighlight = false,
+                                        showHighlight = true,
                                         classicMode = stealthConfig.classicFlatLook,
                                         modifier = Modifier
                                             .padding(top = 6.dp)
@@ -3815,12 +3815,13 @@ fun ChatScreen(
                                         colors = colors,
                                         elevation = 16.dp,
                                         backdropState = wallpaperBackdropState,
-                                        blurRadius = 18.dp,
-                                        refractionHeight = 10.dp,
-                                        refractionAmount = 20.dp,
+                                        blurRadius = 10.dp,
+                                        refractionHeight = 12.dp,
+                                        refractionAmount = 24.dp,
+                                        chromaticAberration = true,
                                         surfaceTintOverride = popupGlassTint,
                                         surfaceAlphaOverride = popupGlassAlpha,
-                                        showHighlight = false,
+                                        showHighlight = true,
                                         classicMode = stealthConfig.classicFlatLook
                                     ) {
                                         val menuScrollState = rememberScrollState()
@@ -4301,6 +4302,10 @@ fun ChatScreen(
                             shape = RoundedCornerShape(WuppRadius.XXLarge),
                             elevation = 14.dp,
                             backdropState = wallpaperBackdropState,
+                            blurRadius = 10.dp,
+                            refractionHeight = 12.dp,
+                            refractionAmount = 24.dp,
+                            chromaticAberration = true,
                             classicMode = stealthConfig.classicFlatLook
                         ) {
                             Column(

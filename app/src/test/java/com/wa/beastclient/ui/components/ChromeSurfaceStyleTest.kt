@@ -23,18 +23,39 @@ class ChromeSurfaceStyleTest {
     fun resolveLiquidGlassSurfaceAlpha_adaptsForApiBlurSupport() {
         val darkGlass = resolveLiquidGlassSurfaceAlpha(isDark = true, renderEffectSupported = true)
         val darkFallback = resolveLiquidGlassSurfaceAlpha(isDark = true, renderEffectSupported = false)
-        assertEquals(0.56f, darkGlass, 0.001f)
+        assertEquals(0.16f, darkGlass, 0.001f)
         assertEquals(0.90f, darkFallback, 0.001f)
 
         val lightGlass = resolveLiquidGlassSurfaceAlpha(isDark = false, renderEffectSupported = true)
         val lightFallback = resolveLiquidGlassSurfaceAlpha(isDark = false, renderEffectSupported = false)
-        assertEquals(0.72f, lightGlass, 0.001f)
+        assertEquals(0.14f, lightGlass, 0.001f)
         assertEquals(0.94f, lightFallback, 0.001f)
 
         assertEquals(0.52f, resolveGlassCardSurfaceAlpha(isDark = true, liveBlur = true), 0.001f)
         assertEquals(0.68f, resolveGlassCardSurfaceAlpha(isDark = false, liveBlur = true), 0.001f)
         assertEquals(0.66f, resolveGlassCardSurfaceAlpha(isDark = true, liveBlur = false), 0.001f)
         assertEquals(0.80f, resolveGlassCardSurfaceAlpha(isDark = false, liveBlur = false), 0.001f)
+    }
+
+    @Test
+    fun clampLiquidLensPx_keepsRefractionInsideTheComponentHeight() {
+        val (capsuleHeight, capsuleAmount) = clampLiquidLensPx(
+            refractionHeightPx = 60f,
+            refractionAmountPx = 120f,
+            componentHeightPx = 180f
+        )
+        assertEquals(75.6f, capsuleHeight, 0.001f)
+        assertEquals(140.4f, capsuleAmount, 0.001f)
+
+        val (shortHeight, shortAmount) = clampLiquidLensPx(
+            refractionHeightPx = 36f,
+            refractionAmountPx = 72f,
+            componentHeightPx = 96f
+        )
+        assertEquals(36f, shortHeight, 0.001f)
+        assertEquals(72f, shortAmount, 0.001f)
+
+        assertEquals(0f to 0f, clampLiquidLensPx(20f, 40f, 0f))
     }
 
     @Test

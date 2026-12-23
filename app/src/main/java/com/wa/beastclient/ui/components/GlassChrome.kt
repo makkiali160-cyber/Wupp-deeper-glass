@@ -1,5 +1,6 @@
 package com.wa.beastclient.ui.components
 
+import android.os.PowerManager
 import com.wa.beastclient.core.i18n.appString
 
 import androidx.compose.animation.animateColorAsState
@@ -68,6 +69,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -105,6 +107,7 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.highlight.HighlightStyle
 import com.kyant.backdrop.isRenderEffectSupported
+import com.kyant.backdrop.isRuntimeShaderSupported
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
@@ -149,11 +152,26 @@ internal fun resolveChromeSurfaceStyle(classicMode: Boolean): ChromeSurfaceStyle
  */
 internal const val GLASS_VIBRANCY_SATURATION = 1.32f
 
+/**
+ * Clamps lens refraction against the component height so short pills keep a clean lens and never
+ * bend the backdrop past the point where the curve inverts or glitches.
+ */
+internal fun clampLiquidLensPx(
+    refractionHeightPx: Float,
+    refractionAmountPx: Float,
+    componentHeightPx: Float
+): Pair<Float, Float> {
+    if (componentHeightPx <= 0f) return 0f to 0f
+    val maxHeight = componentHeightPx * WuppGlassTokens.LiquidLensMaxHeightFraction
+    val maxAmount = componentHeightPx * WuppGlassTokens.LiquidLensMaxAmountFraction
+    return refractionHeightPx.coerceIn(0f, maxHeight) to refractionAmountPx.coerceIn(0f, maxAmount)
+}
+
 internal fun resolveLiquidGlassSurfaceAlpha(
     isDark: Boolean,
     renderEffectSupported: Boolean
 ): Float = if (renderEffectSupported) {
-    if (isDark) 0.56f else 0.72f
+    if (isDark) WuppGlassTokens.LiquidSurfaceAlphaDark else WuppGlassTokens.LiquidSurfaceAlphaLight
 } else {
     if (isDark) 0.90f else 0.94f
 }
@@ -190,8 +208,8 @@ internal const val POPUP_SOLID_ALPHA_LIGHT = 0.98f
  */
 internal fun resolvePopupGlassAlpha(isDark: Boolean, liveBlur: Boolean, dense: Boolean = false): Float = when {
     !liveBlur -> if (isDark) POPUP_SOLID_ALPHA_DARK else POPUP_SOLID_ALPHA_LIGHT
-    dense -> if (isDark) 0.68f else 0.80f
-    else -> if (isDark) 0.60f else 0.74f
+    dense -> if (isDark) WuppGlassTokens.PopupDenseSurfaceAlphaDark else WuppGlassTokens.PopupDenseSurfaceAlphaLight
+    else -> if (isDark) WuppGlassTokens.PopupSurfaceAlphaDark else WuppGlassTokens.PopupSurfaceAlphaLight
 }
 
 /** Dim over the chat behind a long-press menu, so the menu stands out from busy messages. */
@@ -258,14 +276,25 @@ class WuppBackdropState internal constructor(
      * without RenderEffect and in Smooth mode: then the content isn't recorded at all and the
      * glass shows the frosted (more opaque) look instead.
      */
-    val live: Boolean
+    val live: Boolean,
+    /**
+     * True when the heavy lens refraction and chromatic spread may run. Off under low-power / power
+     * saving and when the platform has no runtime shader support (Android 13+ / API 33+).
+     */
+    val lensAllowed: Boolean
 )
 
 @Composable
 fun rememberWuppBackdropState(): WuppBackdropState {
     val layerBackdrop = rememberLayerBackdrop()
-    val live = !LocalWuppSmoothMode.current && isRenderEffectSupported()
-    return remember(layerBackdrop, live) { WuppBackdropState(layerBackdrop, live) }
+    val context = LocalContext.current
+    val smoothMode = LocalWuppSmoothMode.current
+    val powerSave = remember(context) {
+        context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+    }
+    val live = !smoothMode && isRenderEffectSupported()
+    val lensAllowed = live && !powerSave && isRuntimeShaderSupported()
+    return remember(layerBackdrop, live, lensAllowed) { WuppBackdropState(layerBackdrop, live, lensAllowed) }
 }
 
 /** The live backdrop to sample, or an empty one when [state] isn't live. */
@@ -387,10 +416,10 @@ fun WuppGlassContainer(
     shape: Shape = CircleShape,
     elevation: Dp = 16.dp,
     backdropState: WuppBackdropState? = null,
-    blurRadius: Dp = 32.dp,
-    refractionHeight: Dp = 8.dp,
-    refractionAmount: Dp = 14.dp,
-    chromaticAberration: Boolean = false,
+    blurRadius: Dp = WuppGlassTokens.LiquidChromeBlurDp.dp,
+    refractionHeight: Dp = WuppGlassTokens.LiquidRefractionHeightDp.dp,
+    refractionAmount: Dp = WuppGlassTokens.LiquidRefractionAmountDp.dp,
+    chromaticAberration: Boolean = true,
     surfaceTintOverride: Color? = null,
     surfaceAlphaOverride: Float? = null,
     showHighlight: Boolean = true,
@@ -423,6 +452,7 @@ fun WuppGlassContainer(
 
     val backdrop: Backdrop = liveBackdropOrEmpty(backdropState)
     val hasLiveBackdrop = backdropState?.live == true
+    val lensAllowed = hasLiveBackdrop && backdropState?.lensAllowed == true
     val surfaceAlpha = surfaceAlphaOverride ?: resolveLiquidGlassSurfaceAlpha(
         isDark = colors.isDark,
         renderEffectSupported = hasLiveBackdrop
@@ -443,23 +473,30 @@ fun WuppGlassContainer(
                 shape = { shape },
                 effects = {
                     if (hasLiveBackdrop) {
-                        colorControls(saturation = GLASS_VIBRANCY_SATURATION)
+                        colorControls(saturation = WuppGlassTokens.LiquidChromeSaturation)
                         blur(blurRadius.toPx())
-                        if (refractionHeight > 0.dp && refractionAmount > 0.dp) {
-                            lens(
-                                refractionHeight = refractionHeight.toPx(),
-                                refractionAmount = refractionAmount.toPx(),
-                                depthEffect = true,
-                                chromaticAberration = chromaticAberration
+                        if (lensAllowed && refractionHeight > 0.dp && refractionAmount > 0.dp) {
+                            val (lensHeightPx, lensAmountPx) = clampLiquidLensPx(
+                                refractionHeightPx = refractionHeight.toPx(),
+                                refractionAmountPx = refractionAmount.toPx(),
+                                componentHeightPx = size.height
                             )
+                            if (lensHeightPx > 0f && lensAmountPx > 0f) {
+                                lens(
+                                    refractionHeight = lensHeightPx,
+                                    refractionAmount = lensAmountPx,
+                                    depthEffect = true,
+                                    chromaticAberration = chromaticAberration
+                                )
+                            }
                         }
                     }
                 },
                 highlight = {
                     if (showHighlight) {
                         Highlight(
-                            width = 0.65.dp,
-                            alpha = if (colors.isDark) 0.34f else 0.75f,
+                            width = 0.75.dp,
+                            alpha = if (colors.isDark) WuppGlassTokens.GlassHighlightAlphaDark else WuppGlassTokens.GlassHighlightAlphaLight,
                             style = HighlightStyle.Default
                         )
                     } else {
@@ -473,18 +510,26 @@ fun WuppGlassContainer(
                 shadow = {
                     Shadow(
                         radius = elevation,
-                        color = Color.Black.copy(alpha = if (colors.isDark) 0.34f else 0.14f)
+                        color = Color.Black.copy(alpha = if (colors.isDark) WuppGlassTokens.GlassShadowAlphaDark else WuppGlassTokens.GlassShadowAlphaLight)
                     )
                 },
                 innerShadow = {
                     InnerShadow(
-                        radius = 6.dp,
-                        alpha = if (showHighlight) (if (colors.isDark) 0.16f else 0.06f) else 0f
+                        radius = 7.dp,
+                        alpha = if (showHighlight) (if (colors.isDark) WuppGlassTokens.GlassInnerShadowAlphaDark else WuppGlassTokens.GlassInnerShadowAlphaLight) else 0f
                     )
                 },
                 onDrawSurface = {
-                    val topAlpha = (surfaceAlpha - 0.08f).coerceAtLeast(0.32f)
-                    val bottomAlpha = (surfaceAlpha + 0.06f).coerceAtMost(0.98f)
+                    val topAlpha = if (hasLiveBackdrop) {
+                        (surfaceAlpha - 0.02f).coerceIn(0.06f, 0.16f)
+                    } else {
+                        (surfaceAlpha - 0.04f).coerceAtLeast(0.5f)
+                    }
+                    val bottomAlpha = if (hasLiveBackdrop) {
+                        (surfaceAlpha + 0.02f).coerceIn(0.08f, 0.18f)
+                    } else {
+                        (surfaceAlpha + 0.02f).coerceAtMost(0.99f)
+                    }
                     drawRect(
                         brush = Brush.verticalGradient(
                             0.0f to surfaceTint.copy(alpha = topAlpha),
@@ -497,6 +542,18 @@ fun WuppGlassContainer(
                                 0.0f to Color.White.copy(alpha = WuppGlassTokens.SheenTopAlpha),
                                 0.38f to Color.Transparent
                             )
+                        )
+                    }
+                    if (showHighlight) {
+                        val rimPx = 1.dp.toPx()
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                0.0f to Color.Transparent,
+                                0.5f to Color.White.copy(alpha = if (colors.isDark) WuppGlassTokens.GlassBottomRimAlphaDark else WuppGlassTokens.GlassBottomRimAlphaLight),
+                                1.0f to Color.Transparent
+                            ),
+                            topLeft = Offset(0f, size.height - rimPx),
+                            size = androidx.compose.ui.geometry.Size(size.width, rimPx)
                         )
                     }
                 }
@@ -721,9 +778,10 @@ fun WuppGlassCircleButton(
         shape = CircleShape,
         elevation = if (size >= 48.dp) 10.dp else 4.dp,
         backdropState = backdropState,
-        blurRadius = if (size >= 48.dp) 22.dp else 18.dp,
-        refractionHeight = if (size >= 48.dp) 8.dp else 6.dp,
-        refractionAmount = if (size >= 48.dp) 14.dp else 10.dp,
+        blurRadius = WuppGlassTokens.LiquidChromeBlurDp.dp,
+        refractionHeight = WuppGlassTokens.LiquidRefractionHeightDp.dp,
+        refractionAmount = WuppGlassTokens.LiquidRefractionAmountDp.dp,
+        chromaticAberration = true,
         classicMode = classicMode,
         contentAlignment = Alignment.Center
     ) {
@@ -1018,7 +1076,7 @@ internal fun mapPagerPositionToNavPosition(
     return lowerSlot + (upperSlot - lowerSlot) * fraction
 }
 
-internal const val NAV_PILL_BLUR_DP = 34f
+internal val NAV_PILL_BLUR_DP = WuppGlassTokens.LiquidChromeBlurDp
 internal const val NAV_SCRIM_MID_ALPHA = 0.42f
 internal const val NAV_SCRIM_LOW_ALPHA = 0.78f
 internal const val NAV_SCRIM_EDGE_ALPHA = 0.90f
@@ -1029,7 +1087,7 @@ internal const val NAV_SCRIM_EDGE_ALPHA = 0.90f
  * under it is sharp, so it's nearly opaque.
  */
 internal fun resolveNavPillSurfaceAlpha(isDark: Boolean, liveBlur: Boolean): Float = when {
-    liveBlur -> if (isDark) 0.70f else 0.82f
+    liveBlur -> if (isDark) WuppGlassTokens.NavPillSurfaceAlphaDark else WuppGlassTokens.NavPillSurfaceAlphaLight
     else -> if (isDark) 0.95f else 0.97f
 }
 
@@ -1337,6 +1395,7 @@ fun WuppGlassNavBar(
     val outerBackdrop: Backdrop = liveBackdropOrEmpty(backdropState)
     val tabsBackdrop = rememberLayerBackdrop()
     val hasLiveBackdrop = backdropState?.live == true
+    val lensAllowed = hasLiveBackdrop && backdropState?.lensAllowed == true
     val homeWallpaperOn = LocalHomeWallpaperOn.current
     val barSurfaceTint = when {
         whatsAppDarkBar -> colors.appSurface
@@ -1547,44 +1606,79 @@ fun WuppGlassNavBar(
                     shape = { Capsule() },
                     effects = {
                         if (hasLiveBackdrop) {
-                            colorControls(saturation = GLASS_VIBRANCY_SATURATION)
-                            // Strong enough that text under the pill turns into soft color, not
-                            // readable words fighting with the tab labels.
+                            colorControls(saturation = WuppGlassTokens.LiquidChromeSaturation)
                             blur(NAV_PILL_BLUR_DP.dp.toPx())
-                            lens(
-                                refractionHeight = 10.dp.toPx(),
-                                refractionAmount = 14.dp.toPx(),
-                                depthEffect = true
-                            )
+                            if (lensAllowed) {
+                                val (lensHeightPx, lensAmountPx) = clampLiquidLensPx(
+                                    refractionHeightPx = WuppGlassTokens.NavRefractionHeightDp.dp.toPx(),
+                                    refractionAmountPx = WuppGlassTokens.NavRefractionAmountDp.dp.toPx(),
+                                    componentHeightPx = this.size.height
+                                )
+                                if (lensHeightPx > 0f && lensAmountPx > 0f) {
+                                    lens(
+                                        refractionHeight = lensHeightPx,
+                                        refractionAmount = lensAmountPx,
+                                        depthEffect = true,
+                                        chromaticAberration = true
+                                    )
+                                }
+                            }
                         }
                     },
                     highlight = {
                         Highlight(
-                            width = 0.7.dp,
-                            alpha = if (colors.isDark) 0.58f else 0.90f,
+                            width = 0.8.dp,
+                            alpha = if (colors.isDark) WuppGlassTokens.NavHighlightAlphaDark else WuppGlassTokens.NavHighlightAlphaLight,
                             style = HighlightStyle.Default
                         )
                     },
                     shadow = {
                         Shadow(
                             radius = 22.dp,
-                            color = Color.Black.copy(alpha = if (colors.isDark) 0.48f else 0.16f)
+                            color = Color.Black.copy(alpha = if (colors.isDark) WuppGlassTokens.NavShadowAlphaDark else WuppGlassTokens.NavShadowAlphaLight)
                         )
                     },
                     innerShadow = {
                         InnerShadow(
                             radius = 8.dp,
-                            alpha = if (colors.isDark) 0.18f else 0.08f
+                            alpha = if (colors.isDark) WuppGlassTokens.NavInnerShadowAlphaDark else WuppGlassTokens.NavInnerShadowAlphaLight
                         )
                     },
                     onDrawSurface = {
-                        drawRect(barSurfaceTint.copy(alpha = barSurfaceAlpha))
+                        val topAlpha = if (hasLiveBackdrop) {
+                            (barSurfaceAlpha - 0.02f).coerceIn(0.06f, 0.16f)
+                        } else {
+                            barSurfaceAlpha
+                        }
+                        val bottomAlpha = if (hasLiveBackdrop) {
+                            (barSurfaceAlpha + 0.02f).coerceIn(0.08f, 0.18f)
+                        } else {
+                            barSurfaceAlpha
+                        }
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                0.0f to barSurfaceTint.copy(alpha = topAlpha),
+                                1.0f to barSurfaceTint.copy(alpha = bottomAlpha)
+                            )
+                        )
                         if (colors.isDark) {
                             drawRect(
                                 brush = Brush.verticalGradient(
                                     0.0f to Color.White.copy(alpha = WuppGlassTokens.NavSheenTopAlpha),
                                     0.42f to Color.Transparent
                                 )
+                            )
+                        }
+                        if (hasLiveBackdrop) {
+                            val rimPx = 1.2.dp.toPx()
+                            drawRect(
+                                brush = Brush.horizontalGradient(
+                                    0.0f to Color.Transparent,
+                                    0.5f to Color.White.copy(alpha = if (colors.isDark) WuppGlassTokens.NavBottomRimAlphaDark else WuppGlassTokens.NavBottomRimAlphaLight),
+                                    1.0f to Color.Transparent
+                                ),
+                                topLeft = Offset(0f, size.height - rimPx),
+                                size = androidx.compose.ui.geometry.Size(size.width, rimPx)
                             )
                         }
                     }
@@ -1678,9 +1772,9 @@ fun WuppGlassNavBar(
             // The lens tint is drawn on top of the magnified icons, so it has to stay see-through.
             // A solid color here buried the selected tab's icon and label.
             val pillSurfaceTint = if (colors.isDark) {
-                Color.White.copy(alpha = (0.14f - 0.08f * pressProgress).coerceAtLeast(0.05f))
+                Color.White.copy(alpha = (WuppGlassTokens.ActivePillSurfaceAlphaDark - 0.06f * pressProgress).coerceAtLeast(0.10f))
             } else {
-                colors.accentGreen.copy(alpha = (0.12f - 0.05f * pressProgress).coerceAtLeast(0.05f))
+                colors.accentGreen.copy(alpha = (WuppGlassTokens.ActivePillSurfaceAlphaLight - 0.06f * pressProgress).coerceAtLeast(0.12f))
             }
 
             // Tab labels/icons row recorded into tabsBackdrop for optical magnification by active pill
@@ -1816,7 +1910,18 @@ fun WuppGlassNavBar(
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 maxLines = 1,
                                 softWrap = false,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                style = androidx.compose.ui.text.TextStyle(
+                                    shadow = androidx.compose.ui.graphics.Shadow(
+                                        color = if (colors.isDark) {
+                                            Color.Black.copy(alpha = WuppGlassTokens.NavLabelShadowAlphaDark)
+                                        } else {
+                                            Color.White.copy(alpha = WuppGlassTokens.NavLabelShadowAlphaLight)
+                                        },
+                                        offset = Offset(0f, 1f),
+                                        blurRadius = 4f
+                                    )
+                                )
                             )
                         }
                     }
@@ -1837,7 +1942,7 @@ fun WuppGlassNavBar(
                         backdrop = lensBackdrop,
                         shape = { Capsule() },
                         effects = {
-                            if (hasLiveBackdrop) {
+                            if (lensAllowed) {
                                 lens(
                                     refractionHeight = (6.dp + 4.dp * pressProgress).toPx(),
                                     refractionAmount = (10.dp + 6.dp * pressProgress).toPx(),
@@ -1848,19 +1953,29 @@ fun WuppGlassNavBar(
                         },
                         highlight = {
                             Highlight(
-                                width = 0.6.dp,
-                                alpha = (0.35f + 0.55f * pressProgress).coerceIn(0f, 1f),
+                                width = 0.65.dp,
+                                alpha = (WuppGlassTokens.ActivePillHighlightAlpha + 0.45f * pressProgress).coerceIn(0f, 1f),
                                 style = HighlightStyle.Default
                             )
                         },
                         innerShadow = {
                             InnerShadow(
                                 radius = (4.dp + 4.dp * pressProgress),
-                                alpha = if (colors.isDark) 0.14f + 0.16f * pressProgress else 0.06f + 0.10f * pressProgress
+                                alpha = if (colors.isDark) {
+                                    WuppGlassTokens.ActivePillInnerShadowAlphaDark + 0.16f * pressProgress
+                                } else {
+                                    WuppGlassTokens.ActivePillInnerShadowAlphaLight + 0.10f * pressProgress
+                                }
                             )
                         },
                         onDrawSurface = {
                             drawRect(pillSurfaceTint)
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    0.0f to Color.White.copy(alpha = WuppGlassTokens.ActivePillSheenAlpha),
+                                    0.55f to Color.Transparent
+                                )
+                            )
                         }
                     )
             )

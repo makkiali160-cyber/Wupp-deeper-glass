@@ -321,8 +321,9 @@ private fun ChatPeekPreviewCard(
             elevation = 0.dp,
             backdropState = backdropState,
             blurRadius = 10.dp,
-            refractionHeight = 10.dp,
-            refractionAmount = 18.dp,
+            refractionHeight = 12.dp,
+            refractionAmount = 22.dp,
+            chromaticAberration = true,
             classicMode = classicMode
         ) {
             Row(
@@ -732,9 +733,10 @@ private fun ChatPeekActionMenu(
         shape = RoundedCornerShape(WuppRadius.XXLarge),
         elevation = 20.dp,
         backdropState = backdropState,
-        blurRadius = 12.dp,
+        blurRadius = 10.dp,
         refractionHeight = 12.dp,
-        refractionAmount = 22.dp,
+        refractionAmount = 24.dp,
+        chromaticAberration = true,
         classicMode = classicMode
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
