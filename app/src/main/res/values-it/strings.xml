@@ -2264,4 +2264,15 @@
     <string name="home_archive_undo">Annulla</string>
     <string name="settings_auto_download_voice_messages_always">I messaggi vocali vengono sempre scaricati automaticamente.</string>
     <string name="home_connecting">Connessione</string>
+    <string name="chat_video_note">Nota video</string>
+    <string name="ptv_tap_to_record">Tocca per registrare una nota video</string>
+    <string name="ptv_tap_to_stop">Tocca per fermare</string>
+    <string name="ptv_encoding">Preparazione della nota video…</string>
+    <string name="ptv_too_short">Nota video troppo corta</string>
+    <string name="ptv_record_failed">Impossibile registrare la nota video</string>
+    <string name="ptv_encode_failed">Impossibile preparare la nota video</string>
+    <string name="ptv_send_failed">Impossibile inviare la nota video</string>
+    <string name="ptv_cancel">Annulla registrazione</string>
+    <string name="ptv_starting_camera">Avvio fotocamera…</string>
+    <string name="ptv_tap_to_download">Tocca per scaricare</string>
 </resources>

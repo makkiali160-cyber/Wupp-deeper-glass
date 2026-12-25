@@ -7,6 +7,12 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// Keeps large screens (ChatScreen) under the JVM 64 KB method limit.
+// Source locations are only used by debug composition tracing, not by app behavior.
+composeCompiler {
+    includeSourceInformation.set(false)
+}
+
 val detectedGithubRepo: String = runCatching {
     val output = providers.exec {
         workingDir = rootProject.projectDir

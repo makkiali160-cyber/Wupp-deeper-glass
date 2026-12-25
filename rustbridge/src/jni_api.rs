@@ -487,6 +487,7 @@ pub extern "system" fn Java_com_wa_bridge_whatsbridge_Whatsbridge_nativeSendMedi
     message_id: JString<'a>,
     forwarding_score: jint,
     reuse_media_id: JString<'a>,
+    is_ptv: jboolean,
 ) -> jstring {
     let c = jstr(&mut env, &chat_jid);
     let fp = jstr(&mut env, &file_path);
@@ -519,6 +520,7 @@ pub extern "system" fn Java_com_wa_bridge_whatsbridge_Whatsbridge_nativeSendMedi
         &mid,
         forward_score(forwarding_score),
         &reuse,
+        is_ptv != JNI_FALSE,
     )) {
         Ok(id) => new_jstr(&mut env, &id),
         Err(e) => {
@@ -645,6 +647,7 @@ pub extern "system" fn Java_com_wa_bridge_whatsbridge_Whatsbridge_nativeSendGifM
         "",
         None,
         "",
+        false,
     )) {
         Ok(id) => new_jstr(&mut env, &id),
         Err(e) => {

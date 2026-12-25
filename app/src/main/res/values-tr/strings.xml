@@ -2251,4 +2251,15 @@
     <string name="home_archive_undo">Geri al</string>
     <string name="settings_auto_download_voice_messages_always">Sesli mesajlar her zaman otomatik olarak indirilir.</string>
     <string name="home_connecting">Bağlanıyor</string>
+    <string name="chat_video_note">Video notu</string>
+    <string name="ptv_tap_to_record">Video notu kaydetmek için dokun</string>
+    <string name="ptv_tap_to_stop">Durdurmak için dokun</string>
+    <string name="ptv_encoding">Video notu hazırlanıyor…</string>
+    <string name="ptv_too_short">Video notu çok kısa</string>
+    <string name="ptv_record_failed">Video notu kaydedilemedi</string>
+    <string name="ptv_encode_failed">Video notu hazırlanamadı</string>
+    <string name="ptv_send_failed">Video notu gönderilemedi</string>
+    <string name="ptv_cancel">Kaydı iptal et</string>
+    <string name="ptv_starting_camera">Kamera başlatılıyor…</string>
+    <string name="ptv_tap_to_download">İndirmek için dokun</string>
 </resources>

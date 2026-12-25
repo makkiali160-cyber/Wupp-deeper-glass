@@ -3277,6 +3277,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Sends a recorded, square-encoded video note. The file is a cache copy: the media vault
+     * copies it before upload, so it is deleted here once the send call returns (success, queue,
+     * or failure).
+     */
+    fun sendPtvVideoNote(
+        chatJid: String,
+        file: File,
+        durationSec: Int,
+        allowUnsavedColdStart: Boolean = false,
+        quoted: ChatMessage? = null
+    ) {
+        viewModelScope.launch {
+            try {
+                if (!file.exists() || file.length() <= 0L) return@launch
+                WaRealtimeService.sendMediaMessage(
+                    context = appContext,
+                    chatJid = chatJid,
+                    quoted = fullQuote(quoted),
+                    sourceFile = file,
+                    mimeType = "video/mp4",
+                    caption = "",
+                    qualityMode = OutboundQualityMode.STANDARD,
+                    isVoiceNote = false,
+                    durationSec = durationSec,
+                    allowUnsavedColdStart = allowUnsavedColdStart,
+                    isPtv = true
+                ).onFailure { err ->
+                    showToast(err.message ?: appString(R.string.ptv_send_failed))
+                }
+            } finally {
+                runCatching { file.delete() }
+            }
+        }
+    }
+
     fun sendGifMessage(
         chatJid: String,
         gifMp4File: File,

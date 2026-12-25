@@ -1139,7 +1139,8 @@ fn classify_message(
         let mime = vid.mimetype.clone().unwrap_or_else(|| "video/mp4".into());
         let len = vid.file_length.unwrap_or(0);
         let is_gif = vid.gif_playback.unwrap_or(false);
-        let msg_type = if is_gif { "GIF" } else { "VIDEO" };
+        let is_ptv_in = base.video_message.as_option().is_none() && base.ptv_message.is_set();
+        let msg_type = if is_gif { "GIF" } else if is_ptv_in { "PTV" } else { "VIDEO" };
         let meta = MediaMetaRow {
             message_id: msg_id.into(),
             chat_jid: chat_jid.into(),
@@ -2448,6 +2449,7 @@ pub async fn send_media_message(
     message_id: &str,
     forward: Option<u32>,
     reuse_media_id: &str,
+    is_ptv: bool,
 ) -> Result<String, String> {
     let client = runtime
         .client_arc()
@@ -2456,8 +2458,15 @@ pub async fn send_media_message(
     // Checked before the upload, so a bad id doesn't cost one.
     let base_opts = with_chosen_message_id(SendOptions::default(), message_id)?;
 
-    let (media_type, is_view_once_out, is_gif_out) =
+    let (mut media_type, mut is_view_once_out, mut is_gif_out) =
         resolve_outbound_media_type(mime_type, caption, quality_mode, is_voice_note, is_gif);
+    if is_ptv {
+        // Video notes upload and encrypt as normal video (WhatsApp Video Keys, /mms/video),
+        // only the message field differs: ptv_message instead of video_message.
+        media_type = MediaType::Video;
+        is_view_once_out = false;
+        is_gif_out = false;
+    }
 
     // Part A4.3: uploaded at Send, while the message waited for its turn. Otherwise a forward
     // points at the copy already on WhatsApp's servers, like WhatsApp does, while that copy has a
@@ -2656,7 +2665,15 @@ pub async fn send_media_message(
                 vid.caption = Some(caption.into());
             }
             vid.streaming_sidecar = upload.streaming_sidecar;
-            message.video_message = MessageField::some(vid);
+            if is_ptv {
+                // A video note has no caption, GIF flag or view-once wrapper.
+                vid.caption = None;
+                vid.gif_playback = None;
+                vid.view_once = None;
+                message.ptv_message = MessageField::some(vid);
+            } else {
+                message.video_message = MessageField::some(vid);
+            }
         }
         MediaType::Audio | MediaType::Ptt => {
             let mut aud = wa::message::AudioMessage::default();
@@ -2722,6 +2739,9 @@ pub async fn send_media_message(
         if let Some(m) = message.video_message.as_option_mut() {
             m.context_info = MessageField::some(ctx.clone());
         }
+        if let Some(m) = message.ptv_message.as_option_mut() {
+            m.context_info = MessageField::some(ctx.clone());
+        }
         if let Some(m) = message.audio_message.as_option_mut() {
             m.context_info = MessageField::some(ctx.clone());
         }
@@ -2745,7 +2765,7 @@ pub async fn send_media_message(
         wrapper
     } else if sticker_sound_copy.is_some() || sent_sticker_sound.is_some() {
         wrap_sound_sticker(message)
-    } else if let Some(parent_key) = album_parent_key(&to, media_meta.as_ref(), media_type) {
+    } else if !is_ptv && let Some(parent_key) = album_parent_key(&to, media_meta.as_ref(), media_type) {
         whatsapp_rust::wacore::proto_helpers::wrap_as_album_child(message, parent_key)
     } else {
         message
@@ -2762,7 +2782,7 @@ pub async fn send_media_message(
     // wait for and shows them in one bubble (#622). A retry sends it again with the same id,
     // which WhatsApp treats as the same message.
     if let Some(meta) = media_meta.as_ref().filter(|m| {
-        !is_view_once_out && !m.album_parent_id.is_empty() && m.album_image_count + m.album_video_count > 0
+        !is_ptv && !is_view_once_out && !m.album_parent_id.is_empty() && m.album_image_count + m.album_video_count > 0
     }) {
         let mut album_opts = with_chosen_message_id(SendOptions::default(), &meta.album_parent_id)?;
         if eph_secs > 0 {

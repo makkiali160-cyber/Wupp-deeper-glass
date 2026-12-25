@@ -125,6 +125,8 @@ sealed class OutboxSend {
         /** On the album's first item only: how many photos and videos it has, so it opens the album. */
         val albumImageCount: Int = 0,
         val albumVideoCount: Int = 0,
+        /** Sends as a video note: field `ptv_message`, uploaded and encrypted like a video. */
+        val isPtv: Boolean = false,
         override val fanOut: Boolean = false
     ) : OutboxSend() {
         override val kind = KIND_MEDIA
@@ -177,6 +179,7 @@ sealed class OutboxSend {
                 put("albumParentId", s.albumParentId)
                 put("albumImageCount", s.albumImageCount)
                 put("albumVideoCount", s.albumVideoCount)
+                if (s.isPtv) put("isPtv", true)
             }
         }
     }.toString()
@@ -253,6 +256,7 @@ sealed class OutboxSend {
                     albumParentId = o.optString("albumParentId"),
                     albumImageCount = o.optInt("albumImageCount"),
                     albumVideoCount = o.optInt("albumVideoCount"),
+                    isPtv = o.optBoolean("isPtv"),
                     fanOut = fanOut
                 )
                 else -> null
@@ -1213,7 +1217,8 @@ object MessageOutbox {
                     send.quotedBody,
                     messageId,
                     send.forwardingScore,
-                    send.reuseMediaFromId
+                    send.reuseMediaFromId,
+                    send.isPtv
                 )
             }
         }

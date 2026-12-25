@@ -296,7 +296,9 @@ object Whatsbridge {
         quotedBody: String = "",
         messageId: String = "",
         forwardingScore: Int = NOT_FORWARDED,
-        reuseMediaFromId: String = ""
+        reuseMediaFromId: String = "",
+        /** Sends as a video note: field `ptv_message`, uploaded and encrypted like a video. */
+        isPtv: Boolean = false
     ): String = nativeSendMediaMessage(
         chatJid,
         filePath,
@@ -311,7 +313,8 @@ object Whatsbridge {
         quotedBody,
         messageId,
         forwardingScore,
-        reuseMediaFromId
+        reuseMediaFromId,
+        isPtv
     ).orEmpty()
 
     /**
@@ -742,7 +745,8 @@ object Whatsbridge {
         quotedBody: String,
         messageId: String,
         forwardingScore: Int,
-        reuseMediaFromId: String
+        reuseMediaFromId: String,
+        isPtv: Boolean
     ): String?
     private external fun nativePreUploadMedia(
         messageId: String,

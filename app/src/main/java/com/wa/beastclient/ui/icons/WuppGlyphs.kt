@@ -405,6 +405,9 @@ object WuppGlyphs {
         "M4.5 8H7l1.5-2.5h7L17 8h2.5a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z",
         c(12f, 13.5f, 3.5f), c(12f, 13.5f, 1.2f), "M17.5 11h.8"
     )
+    val AttachVideoNote = glyph(
+        "AttachVideoNote", c(12f, 12f, 8.6f), "M10 8.8l5.5 3.2l-5.5 3.2z"
+    )
     val AttachDocument = glyph(
         "AttachDocument", "M7 3.5h6.5L18 8v11.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1z",
         "M13.5 3.5V8H18", "M9.5 9v5.5a1.5 1.5 0 0 0 3 0V10"

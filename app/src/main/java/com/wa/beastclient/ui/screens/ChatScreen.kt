@@ -238,6 +238,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.IntOffset
@@ -329,6 +330,7 @@ import com.wa.beastclient.ui.components.MessageMetaCluster
 import com.wa.beastclient.ui.components.maxMenuHeightPx
 import com.wa.beastclient.ui.components.placeMessageMenu
 import com.wa.beastclient.ui.components.OutboundMediaPreviewDialog
+import com.wa.beastclient.ui.components.PtvMessageBubble
 import com.wa.beastclient.ui.components.PerChatQuickControlsSheet
 import com.wa.beastclient.ui.components.PinDurationDialog
 import com.wa.beastclient.ui.components.PinnedMessageBanner
@@ -422,12 +424,6 @@ import com.wa.beastclient.ui.components.shouldSendHeldVoice
 import com.wa.beastclient.ui.components.voiceHoldCancelDistancePx
 import com.wa.beastclient.ui.components.voiceHoldGesture
 
-@OptIn(
-    ExperimentalMaterial3Api::class,
-    ExperimentalFoundationApi::class,
-    ExperimentalMaterial3ExpressiveApi::class,
-    ExperimentalLayoutApi::class
-)
 @Composable
 fun ChatScreen(
     chatJid: String,
@@ -435,6 +431,44 @@ fun ChatScreen(
     onBack: () -> Unit,
     onOpenContactInfo: (String) -> Unit = {},
     onNavigateToChat: (String) -> Unit = {}
+) {
+    var showPtvRecorder by remember { mutableStateOf(false) }
+    val openPtvRecorderState = com.wa.beastclient.ui.camera.rememberPtvRecorderOpener { showPtvRecorder = true }
+    val ptvSendSlot = remember { com.wa.beastclient.ui.camera.PtvSendSlot() }
+    ChatScreenBody(
+        chatJid = chatJid,
+        viewModel = viewModel,
+        onBack = onBack,
+        onOpenContactInfo = onOpenContactInfo,
+        onNavigateToChat = onNavigateToChat,
+        onOpenPtvRecorder = { openPtvRecorderState() },
+        registerPtvSend = { ptvSendSlot.handler = it }
+    )
+    com.wa.beastclient.ui.camera.PtvRecorderHost(
+        visible = showPtvRecorder,
+        onRecorded = { file, durationSec ->
+            showPtvRecorder = false
+            ptvSendSlot.handler?.invoke(file, durationSec)
+        },
+        onDismiss = { showPtvRecorder = false }
+    )
+}
+
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalFoundationApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalLayoutApi::class
+)
+@Composable
+private fun ChatScreenBody(
+    chatJid: String,
+    viewModel: MainViewModel,
+    onBack: () -> Unit,
+    onOpenContactInfo: (String) -> Unit = {},
+    onNavigateToChat: (String) -> Unit = {},
+    onOpenPtvRecorder: () -> Unit,
+    registerPtvSend: ((File, Int) -> Unit) -> Unit
 ) {
     val colors = LocalWaColors.current
     val mono = LocalWaMonoFamily.current
@@ -1600,6 +1634,24 @@ fun ChatScreen(
         // Only the phone's camera app needs the "hold for video" tip; Wupp's camera shows its own.
         if (!video && !StealthMatrixManager.config.value.useInAppCamera) maybeShowHoldForVideoHint(context)
         chatCamera.open(startWithVideo = video)
+    }
+
+    // Round video notes: the recorder lives in the thin ChatScreen wrapper; this sends the clip.
+    registerPtvSend { file, durationSec ->
+        runWithOutboundGuard {
+            scrollToBottomPending = true
+            viewModel.sendPtvVideoNote(
+                chatJid = chatJid,
+                file = file,
+                durationSec = durationSec,
+                allowUnsavedColdStart = allowUnsavedColdStartFlag,
+                quoted = replyTarget
+            )
+            replyTarget = null
+            draftValue = TextFieldValue("")
+            viewModel.saveChatDraft(chatJid, "")
+            scope.launch { scrollToNewest() }
+        }
     }
 
     var showInAppContactPicker by remember { mutableStateOf(false) }
@@ -2955,7 +3007,8 @@ fun ChatScreen(
                                 val quotedIsViewOnce = quotedEntity?.isViewOnce == true
                                 val quotedDurationSec = quotedEntity?.durationSec ?: 0
                                 val isVoiceOrMediaMsg = msg.msgType == "PTT" || msg.msgType == "AUDIO" ||
-                                    msg.msgType == "IMAGE" || msg.msgType == "VIDEO" || msg.msgType == "GIF"
+                                    msg.msgType == "IMAGE" || msg.msgType == "VIDEO" || msg.msgType == "GIF" ||
+                                    msg.msgType == "PTV"
                                 val showSenderForRow = isFirstInCluster || (
                                     isGroupChat &&
                                         !msg.isFromMe &&
@@ -4776,7 +4829,7 @@ fun ChatScreen(
                                                 replyTarget?.let { rep ->
                                                     val repTypeUpper = rep.msgType.uppercase()
                                                     val repHasThumb = !rep.localMediaPath.isNullOrBlank() &&
-                                                        (repTypeUpper == "IMAGE" || repTypeUpper == "VIDEO" || repTypeUpper == "GIF" || repTypeUpper == "STICKER")
+                                                        (repTypeUpper == "IMAGE" || repTypeUpper == "VIDEO" || repTypeUpper == "GIF" || repTypeUpper == "STICKER" || repTypeUpper == "PTV")
                                                     val repThumbBmp by produceState<ImageBitmap?>(
                                                         initialValue = null,
                                                         key1 = rep.localMediaPath,
@@ -4796,6 +4849,7 @@ fun ChatScreen(
                                                             "DOCUMENT" -> appString(R.string.contact_info_document)
                                                             "STICKER" -> appString(R.string.ui_chat_sticker)
                                                             "GIF" -> "GIF"
+                                                            "PTV" -> appString(R.string.chat_video_note)
                                                             else -> rep.msgType
                                                         }
                                                     }
@@ -5326,6 +5380,11 @@ fun ChatScreen(
                                 AttachTint.Camera,
                                 onLongClick = { openCameraOrRequestPermission(video = true) }
                             ) { openCameraOrRequestPermission() },
+                            ComposerAttachItem(
+                                WuppGlyphs.AttachVideoNote,
+                                appString(R.string.chat_video_note),
+                                AttachTint.Camera
+                            ) { onOpenPtvRecorder() },
                             ComposerAttachItem(WuppGlyphs.AttachDocument, appString(R.string.contact_info_document), AttachTint.Document) {
                                 showAttachTray = false
                                 AppLockManager.suspendNextBackgroundLock()
@@ -6866,62 +6925,18 @@ fun ChatScreen(
     }
 
     pendingGhostGuardAction?.let { pendingAction ->
-        AlertDialog(
-            onDismissRequest = { pendingGhostGuardAction = null },
-            containerColor = colors.elevatedBar,
-            titleContentColor = colors.textPrimary,
-            textContentColor = colors.textSecondary,
-            title = { Text(stringResource(R.string.ui_chat_send_in_ghost_mode), fontWeight = FontWeight.SemiBold) },
-            text = {
-                Column {
-                    Text(
-                        stringResource(R.string.ui_chat_ghost_mode_is_active_wupp),
-                        fontSize = WuppTextSize.Body
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    // #390: stop asking for every message; it can be turned back on in Privacy settings.
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(WuppRadius.Medium))
-                            .clickable { ghostGuardDontAskAgain = !ghostGuardDontAskAgain }
-                            .padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        androidx.compose.material3.Checkbox(
-                            checked = ghostGuardDontAskAgain,
-                            onCheckedChange = { ghostGuardDontAskAgain = it }
-                        )
-                        Text(
-                            stringResource(R.string.ghost_guard_dont_show_again),
-                            fontSize = WuppTextSize.Body,
-                            color = colors.textPrimary
-                        )
-                    }
+        com.wa.beastclient.ui.components.GhostGuardConfirmDialog(
+            dontAskAgain = ghostGuardDontAskAgain,
+            onDismiss = { pendingGhostGuardAction = null },
+            onToggleDontAsk = { ghostGuardDontAskAgain = !ghostGuardDontAskAgain },
+            onConfirm = {
+                pendingGhostGuardAction = null
+                if (ghostGuardDontAskAgain) {
+                    ghostGuardDontAskAgain = false
+                    viewModel.updateGlobalStealth { c -> c.copy(ghostOutboundGuardPrompt = false) }
+                    Toast.makeText(context, appString(R.string.ghost_guard_turned_off_hint), Toast.LENGTH_LONG).show()
                 }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val act = pendingGhostGuardAction
-                        pendingGhostGuardAction = null
-                        if (ghostGuardDontAskAgain) {
-                            ghostGuardDontAskAgain = false
-                            viewModel.updateGlobalStealth { c -> c.copy(ghostOutboundGuardPrompt = false) }
-                            Toast.makeText(context, appString(R.string.ghost_guard_turned_off_hint), Toast.LENGTH_LONG).show()
-                        }
-                        act?.invoke()
-                    }
-                ) {
-                    Text(stringResource(R.string.ui_chat_send_anyway), color = colors.brightGreen, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { pendingGhostGuardAction = null }
-                ) {
-                    Text(stringResource(R.string.common_cancel), color = colors.textSecondary)
-                }
+                pendingAction.invoke()
             }
         )
     }
@@ -7448,7 +7463,7 @@ internal fun MessageBubbleRow(
     val context = LocalContext.current
     val effectiveOutgoing = msg.isFromMe && !isChannel
     val isSticker = msg.msgType == "STICKER" && !msg.isDeletedBySender
-    val isMediaCard = (msg.msgType == "IMAGE" || msg.msgType == "VIDEO" || msg.msgType == "GIF") &&
+    val isMediaCard = (msg.msgType == "IMAGE" || msg.msgType == "VIDEO" || msg.msgType == "GIF" || msg.msgType == "PTV") &&
         !msg.isViewOnce &&
         msg.msgType != "VIEW_ONCE_STRIPPED" &&
         !msg.isDeletedBySender
@@ -7700,8 +7715,8 @@ internal fun MessageBubbleRow(
                         isDocCard -> if (hasVaultFile) onOpenDocument() else onRequestDownload()
                         // A business message opens its picture only from the picture itself.
                         !msg.localMediaPath.isNullOrBlank() && msg.msgType != "PTT" && msg.msgType != "AUDIO" &&
-                            msg.msgType != "INTERACTIVE" -> onOpenMedia()
-                        msg.msgType == "IMAGE" || msg.msgType == "VIDEO" || msg.msgType == "GIF" -> onRequestDownload()
+                            msg.msgType != "INTERACTIVE" && msg.msgType != "PTV" -> onOpenMedia()
+                        msg.msgType == "IMAGE" || msg.msgType == "VIDEO" || msg.msgType == "GIF" || msg.msgType == "PTV" -> onRequestDownload()
                     }
                 },
                 onLongClick = if (album.isNotEmpty()) onLongPressAlbum else onLongPress
@@ -7868,7 +7883,7 @@ internal fun MessageBubbleRow(
                     }
                     // Type from the stored quoted message, else from the reply itself (#481).
                     val qTypeUpper = QuotedPreview.type(quotedMsgType, msg.quotedType, msg.quotedBody)
-                    val qIsVisualMedia = qTypeUpper == "IMAGE" || qTypeUpper == "VIDEO" || qTypeUpper == "GIF" || qTypeUpper == "STICKER"
+                    val qIsVisualMedia = qTypeUpper == "IMAGE" || qTypeUpper == "VIDEO" || qTypeUpper == "GIF" || qTypeUpper == "STICKER" || qTypeUpper == "PTV"
                     val hasQuotedThumb = !quotedIsViewOnce && !quotedMediaPath.isNullOrBlank() && qIsVisualMedia
                     // Not downloaded (or not stored here): the small preview that came with it.
                     val quotedPreviewId = msg.quotedId?.trim().orEmpty()
@@ -7899,6 +7914,7 @@ internal fun MessageBubbleRow(
                         "DOCUMENT" -> appString(R.string.contact_info_document)
                         "STICKER" -> appString(R.string.ui_chat_sticker)
                         "GIF" -> "GIF"
+                        "PTV" -> appString(R.string.chat_video_note)
                         else -> ""
                     }
                     Row(
@@ -7989,7 +8005,7 @@ internal fun MessageBubbleRow(
                                             modifier = Modifier.size(14.dp)
                                         )
                                     }
-                                    qTypeUpper == "VIDEO" || qTypeUpper == "GIF" -> {
+                                    qTypeUpper == "VIDEO" || qTypeUpper == "GIF" || qTypeUpper == "PTV" -> {
                                         Icon(
                                             imageVector = Icons.Rounded.Videocam,
                                             contentDescription = null,
@@ -8298,6 +8314,22 @@ internal fun MessageBubbleRow(
                                 }
                             }
                         }
+                    }
+                    msg.msgType == "PTV" && !msg.isDeletedBySender -> {
+                        PtvMessageBubble(
+                            msg = msg,
+                            isSelectionMode = isSelectionMode,
+                            isDownloadingMedia = isDownloadingMedia,
+                            mediaDownloadError = mediaDownloadError,
+                            effectiveOutgoing = effectiveOutgoing,
+                            showSeconds = showSeconds,
+                            use24Hour = use24Hour,
+                            onToggleSelect = onToggleSelect,
+                            onRequestDownload = onRequestDownload,
+                            onLongPress = onLongPress,
+                            onCancelUpload = onCancelUpload,
+                            onRetryUpload = onRetryUpload
+                        )
                     }
                     msg.msgType == "IMAGE" || msg.msgType == "VIDEO" || msg.msgType == "GIF" -> {
                         val localFile = remember(msg.localMediaPath) {

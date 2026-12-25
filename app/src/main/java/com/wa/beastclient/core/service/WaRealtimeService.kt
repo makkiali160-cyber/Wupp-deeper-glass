@@ -7871,6 +7871,8 @@ class WaRealtimeService : Service() {
             waveformCsvOverride: String = "",
             allowUnsavedColdStart: Boolean = false,
             forceDocument: Boolean = false,
+            /** Sends as a video note: field `ptv_message`, uploaded and encrypted like a video. */
+            isPtv: Boolean = false,
             quoted: MessageEntity? = null,
             /** Forward count, or [Whatsbridge.NOT_FORWARDED] for a new message. */
             forwardingScore: Int = Whatsbridge.NOT_FORWARDED,
@@ -7928,7 +7930,9 @@ class WaRealtimeService : Service() {
                         ).messageId
                     }
                     val prepared = EagerMediaVault.prepareOutboundMedia(context, sourceFile, mimeType, effectiveQuality)
-                    val (msgType, wireQualityMode) = if (forceDocument) {
+                    val (msgType, wireQualityMode) = if (isPtv) {
+                        "PTV" to "ptv"
+                    } else if (forceDocument) {
                         "DOCUMENT" to "forcedocument"
                     } else {
                         resolveOutboundMediaDispatch(
@@ -7963,7 +7967,7 @@ class WaRealtimeService : Service() {
                         }
                     val effectiveDurationSec = when {
                         effectiveSoundPath.isNotBlank() -> effectiveStickerSoundDuration
-                        msgType == "VIDEO" && durationSec <= 0 -> probeOutboundVideoDurationSec(prepared.file)
+                        (msgType == "VIDEO" || msgType == "PTV") && durationSec <= 0 -> probeOutboundVideoDurationSec(prepared.file)
                         else -> durationSec
                     }
                     val waveformCsv = if (isVoiceNote) {
@@ -7988,8 +7992,8 @@ class WaRealtimeService : Service() {
 
                     // Photos and videos carry their size and a tiny preview, like WhatsApp's own (#285).
                     // The preview file stays until the message has gone out.
-                    val outMeta = if (!isVoiceNote && (msgType == "IMAGE" || msgType == "VIDEO")) {
-                        com.wa.beastclient.data.media.OutboundMediaMeta.build(prepared.file, isVideo = msgType == "VIDEO", cacheDir = context.applicationContext.cacheDir)
+                    val outMeta = if (!isVoiceNote && (msgType == "IMAGE" || msgType == "VIDEO" || msgType == "PTV")) {
+                        com.wa.beastclient.data.media.OutboundMediaMeta.build(prepared.file, isVideo = msgType == "VIDEO" || msgType == "PTV", cacheDir = context.applicationContext.cacheDir)
                     } else {
                         null
                     }
@@ -8054,6 +8058,7 @@ class WaRealtimeService : Service() {
                             albumParentId = albumLink,
                             albumImageCount = if (albumLink.isNotBlank()) albumImageCount else 0,
                             albumVideoCount = if (albumLink.isNotBlank()) albumVideoCount else 0,
+                            isPtv = isPtv,
                             fanOut = fanOut
                         )
                     )

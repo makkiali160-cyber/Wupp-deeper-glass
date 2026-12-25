@@ -2274,4 +2274,15 @@
     <string name="home_archive_undo">تراجع</string>
     <string name="settings_auto_download_voice_messages_always">تُنزَّل الرسائل الصوتية تلقائيًا دائمًا.</string>
     <string name="home_connecting">جارٍ الاتصال</string>
+    <string name="chat_video_note">ملاحظة فيديو</string>
+    <string name="ptv_tap_to_record">اضغط لتسجيل ملاحظة فيديو</string>
+    <string name="ptv_tap_to_stop">اضغط للإيقاف</string>
+    <string name="ptv_encoding">جارٍ تجهيز ملاحظة الفيديو…</string>
+    <string name="ptv_too_short">ملاحظة الفيديو قصيرة جدًا</string>
+    <string name="ptv_record_failed">تعذّر تسجيل ملاحظة الفيديو</string>
+    <string name="ptv_encode_failed">تعذّر تجهيز ملاحظة الفيديو</string>
+    <string name="ptv_send_failed">تعذّر إرسال ملاحظة الفيديو</string>
+    <string name="ptv_cancel">إلغاء التسجيل</string>
+    <string name="ptv_starting_camera">جارٍ تشغيل الكاميرا…</string>
+    <string name="ptv_tap_to_download">اضغط للتنزيل</string>
 </resources>
